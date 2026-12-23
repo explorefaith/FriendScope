@@ -55,6 +55,97 @@ export component SettingsScreen inherits Rectangle {
             subtitle: "Personalize FriendScope and manage local storage.";
         }
 
+        SectionLabel { text: "AUTHENTICATION"; }
+
+        Card {
+            gap: 12px;
+            FieldLabel { text: "LOCAL ACCOUNT"; }
+            Text {
+                text: App.settings-local-summary;
+                font-family: "Inter";
+                font-size: 14px;
+                font-weight: 600;
+                color: Theme.text;
+                wrap: word-wrap;
+            }
+            HintText {
+                text: "A local username and password stay on this device, encrypted with an Android Keystore-backed key. Facebook is not required.";
+            }
+            AppButton {
+                label: App.local-account-has ? "Update local account" : "Create local account";
+                icon: "user";
+                kind: "secondary";
+                compact: true;
+                clicked => { App.local-account-open(); }
+            }
+            if App.local-account-has : ToggleRow {
+                title: "Require password at launch";
+                subtitle: "Optional app lock for the local account";
+                checked: App.local-lock-enabled;
+                toggled => { App.local-account-toggle-lock(!App.local-lock-enabled); }
+            }
+            if App.local-account-has : AppButton {
+                label: "Remove local account";
+                icon: "trash";
+                kind: "ghost";
+                compact: true;
+                clicked => { App.local-account-remove(); }
+            }
+        }
+
+        Card {
+            gap: 12px;
+            FieldLabel { text: "FACEBOOK LOGIN"; }
+            Text {
+                text: App.settings-facebook-summary;
+                font-family: "Inter";
+                font-size: 14px;
+                font-weight: 600;
+                color: Theme.text;
+                wrap: word-wrap;
+            }
+            HintText {
+                text: "Official Facebook Login is optional. You can connect or disconnect at any time; credentials are entered only in Facebook's own login interface.";
+            }
+            if App.profile-connected : AppButton {
+                label: "Sync Facebook profile";
+                icon: "refresh";
+                kind: "secondary";
+                compact: true;
+                clicked => { App.sync-now(); }
+            }
+            if App.profile-connected : AppButton {
+                label: "Disconnect Facebook";
+                icon: "logout";
+                kind: "ghost";
+                compact: true;
+                clicked => { App.disconnect-facebook(); }
+            }
+            if !App.profile-connected : AppButton {
+                label: App.fb-configured ? "Connect Facebook" : "Facebook setup";
+                icon: "cloud";
+                kind: "secondary";
+                compact: true;
+                clicked => { App.open-facebook-auth(); }
+            }
+        }
+
+        Card {
+            gap: 12px;
+            FieldLabel { text: "DEMO / OFFLINE PROFILE"; }
+            Text {
+                text: App.settings-demo-summary;
+                font-family: "Inter";
+                font-size: 14px;
+                font-weight: 600;
+                color: Theme.text;
+                wrap: word-wrap;
+            }
+            HintText {
+                text: "Demo mode needs no account. Every local file tool, dataset, and task feature works fully offline without Facebook.";
+            }
+        }
+
         SectionLabel { text: "APPEARANCE"; }
 
         Card {

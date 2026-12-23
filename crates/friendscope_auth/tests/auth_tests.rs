@@ -335,3 +335,176 @@ fn later_sync_replaces_old_cached_picture() {
     assert!(!std::path::Path::new(&first).exists());
     assert!(std::path::Path::new(&second).exists());
 }
+
+#[test]
+fn local_account_creation_hashes_password_and_stores_securely() {
+    let fixture = Fixture::new();
+    assert!(friendscope_auth::local_account(fixture.platform.as_ref())
+        .unwrap()
+        .is_none());
+    let account = friendscope_auth::create_local_account(
+        fixture.platform.as_ref(),
+        fixture.storage.as_ref(),
+        "  Asha  ",
+        "4821",
+        true,
+    )
+    .unwrap();
+    assert_eq!(account.username, "Asha");
+    assert!(account.lock_enabled);
+    let stored = friendscope_auth::local_account(fixture.platform.as_ref())
+        .unwrap()
+        .unwrap();
+    assert_eq!(stored.username, "Asha");
+    assert!(stored.lock_enabled);
+    let raw = fixture
+        .platform
+        .secure_value("friendscope_local_account")
+        .unwrap();
+    assert!(!raw.contains("4821"));
+    assert!(raw.contains("\"salt\""));
+    assert!(raw.contains("\"hash\""));
+    assert_eq!(
+        fixture
+            .platform
+            .secure_value("friendscope_local_lock")
+            .as_deref(),
+        Some("1")
+    );
+}
+
+#[test]
+fn local_account_password_verification_handles_wrong_and_missing() {
+    let fixture = Fixture::new();
+    assert!(!friendscope_auth::verify_password(fixture.platform.as_ref(), "anything").unwrap());
+    friendscope_auth::create_local_account(
+        fixture.platform.as_ref(),
+        fixture.storage.as_ref(),
+        "Asha",
+        "correct-horse",
+        false,
+    )
+    .unwrap();
+    assert!(friendscope_auth::verify_password(fixture.platform.as_ref(), "correct-horse").unwrap());
+    assert!(!friendscope_auth::verify_password(fixture.platform.as_ref(), "wrong").unwrap());
+    assert!(
+        !friendscope_auth::verify_password(fixture.platform.as_ref(), "correct-horse ").unwrap()
+    );
+    assert!(!friendscope_auth::verify_password(fixture.platform.as_ref(), "").unwrap());
+}
+
+#[test]
+fn local_account_validation_rejects_weak_or_invalid_input() {
+    let fixture = Fixture::new();
+    let invalid = [
+        ("", "1234"),
+        ("   ", "1234"),
+        ("Bad\nName", "1234"),
+        ("Asha", "123"),
+        ("Asha", "abcd\u{0007}"),
+        ("Asha", &"x".repeat(129)),
+    ];
+    for (username, password) in invalid {
+        assert!(
+            friendscope_auth::create_local_account(
+                fixture.platform.as_ref(),
+                fixture.storage.as_ref(),
+                username,
+                password,
+                false,
+            )
+            .is_err(),
+            "expected rejection for {username:?}"
+        );
+    }
+    assert!(friendscope_auth::local_account(fixture.platform.as_ref())
+        .unwrap()
+        .is_none());
+}
+
+#[test]
+fn local_lock_toggle_requires_account_and_remove_clears_everything() {
+    let fixture = Fixture::new();
+    assert!(friendscope_auth::set_lock_enabled(
+        fixture.platform.as_ref(),
+        fixture.storage.as_ref(),
+        true
+    )
+    .is_err());
+    friendscope_auth::create_local_account(
+        fixture.platform.as_ref(),
+        fixture.storage.as_ref(),
+        "Asha",
+        "1234",
+        false,
+    )
+    .unwrap();
+    friendscope_auth::set_lock_enabled(fixture.platform.as_ref(), fixture.storage.as_ref(), true)
+        .unwrap();
+    assert!(
+        friendscope_auth::local_account(fixture.platform.as_ref())
+            .unwrap()
+            .unwrap()
+            .lock_enabled
+    );
+    friendscope_auth::set_lock_enabled(fixture.platform.as_ref(), fixture.storage.as_ref(), false)
+        .unwrap();
+    assert!(
+        !friendscope_auth::local_account(fixture.platform.as_ref())
+            .unwrap()
+            .unwrap()
+            .lock_enabled
+    );
+    friendscope_auth::remove_local_account(fixture.platform.as_ref(), fixture.storage.as_ref())
+        .unwrap();
+    assert!(friendscope_auth::local_account(fixture.platform.as_ref())
+        .unwrap()
+        .is_none());
+    assert_eq!(
+        fixture.platform.secure_value("friendscope_local_account"),
+        None
+    );
+    assert_eq!(
+        fixture.platform.secure_value("friendscope_local_lock"),
+        None
+    );
+    assert!(!friendscope_auth::verify_password(fixture.platform.as_ref(), "1234").unwrap());
+}
+
+#[test]
+fn local_account_and_facebook_authentication_stay_separate() {
+    let fixture = Fixture::new();
+    fixture
+        .service
+        .handle_login_success("token-123", 5000)
+        .unwrap();
+    friendscope_auth::create_local_account(
+        fixture.platform.as_ref(),
+        fixture.storage.as_ref(),
+        "Asha",
+        "1234",
+        true,
+    )
+    .unwrap();
+    fixture.service.disconnect().unwrap();
+    assert!(friendscope_auth::local_account(fixture.platform.as_ref())
+        .unwrap()
+        .is_some());
+    assert!(friendscope_auth::verify_password(fixture.platform.as_ref(), "1234").unwrap());
+    fixture
+        .service
+        .handle_login_success("token-456", 9000)
+        .unwrap();
+    friendscope_auth::remove_local_account(fixture.platform.as_ref(), fixture.storage.as_ref())
+        .unwrap();
+    assert_eq!(
+        fixture.service.access_token().unwrap().as_deref(),
+        Some("token-456")
+    );
+    assert!(fixture.storage.load_profile().unwrap().connected);
+    fixture.service.disconnect().unwrap();
+    assert_eq!(fixture.platform.secure_value(TOKEN_KEY), None);
+    assert!(friendscope_auth::local_account(fixture.platform.as_ref())
+        .unwrap()
+        .is_none());
+}

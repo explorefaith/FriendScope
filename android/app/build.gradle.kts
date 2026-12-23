@@ -33,8 +33,8 @@ android {
         applicationId = "com.friendscope.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
         resValue("string", "facebook_app_id", facebookAppId)
         resValue("string", "facebook_client_token", facebookClientToken)
         buildConfigField("boolean", "FACEBOOK_CONFIGURED", facebookAppId.isNotBlank().toString())

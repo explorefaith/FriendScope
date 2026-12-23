@@ -87,6 +87,7 @@ enum ConfirmAction {
     ClearCache {
         from_privacy: bool,
     },
+    RemoveLocalAccount,
     ReplaceDirectoryFiles {
         op: DirectoryOp,
     },
@@ -386,6 +387,13 @@ impl AppController {
             on_onboarding_back => on_onboarding_back(),
             on_onboarding_skip => on_onboarding_skip(),
             on_onboarding_complete => on_onboarding_complete(),
+            on_onboarding_local => on_onboarding_local(),
+            on_onboarding_facebook => on_onboarding_facebook(),
+            on_local_account_open => on_local_account_open(),
+            on_local_account_save => on_local_account_save(username, password, confirm, lock),
+            on_local_account_remove => on_local_account_remove(),
+            on_local_account_toggle_lock => on_local_account_toggle_lock(enabled),
+            on_app_unlock => on_app_unlock(password),
             on_confirm_accept => on_confirm_accept(),
             on_confirm_cancel => on_confirm_cancel(),
             on_picker_select => on_picker_select(id),
@@ -481,7 +489,18 @@ impl AppController {
         if inner.current != Screen::Splash {
             return;
         }
-        if inner.settings.onboarding_done {
+        let lock_required = friendscope_auth::local_account(inner.platform.as_ref())
+            .ok()
+            .flatten()
+            .map(|account| account.lock_enabled)
+            .unwrap_or(false);
+        if lock_required {
+            let app_ui = inner.ui.clone_strong();
+            let app = app_ui.global::<App>();
+            app.set_local_account_error(String::new().into());
+            app.set_local_lock_password(String::new().into());
+            navigate_root(&mut inner, Screen::AppLock);
+        } else if inner.settings.onboarding_done {
             navigate_root(&mut inner, Screen::Home);
         } else {
             inner.onboarding_page = 0;
@@ -532,6 +551,134 @@ impl AppController {
     fn on_onboarding_complete(&self) {
         let mut inner = self.inner.borrow_mut();
         finish_onboarding(&mut inner);
+    }
+
+    fn on_onboarding_local(&self) {
+        let mut inner = self.inner.borrow_mut();
+        inner.settings.onboarding_done = true;
+        let _ = inner.storage.save_settings(&inner.settings);
+        open_local_account(&mut inner);
+    }
+
+    fn on_onboarding_facebook(&self) {
+        let mut inner = self.inner.borrow_mut();
+        inner.settings.onboarding_done = true;
+        let _ = inner.storage.save_settings(&inner.settings);
+        open_facebook_auth(&mut inner);
+    }
+
+    fn on_local_account_open(&self) {
+        let mut inner = self.inner.borrow_mut();
+        open_local_account(&mut inner);
+    }
+
+    fn on_local_account_save(
+        &self,
+        username: SharedString,
+        password: SharedString,
+        confirm: SharedString,
+        lock: bool,
+    ) {
+        let mut inner = self.inner.borrow_mut();
+        let app_ui = inner.ui.clone_strong();
+        let app = app_ui.global::<App>();
+        if password.as_str() != confirm.as_str() {
+            app.set_local_account_error("Passwords do not match.".into());
+            return;
+        }
+        match friendscope_auth::create_local_account(
+            inner.platform.as_ref(),
+            inner.storage.as_ref(),
+            username.as_str(),
+            password.as_str(),
+            lock,
+        ) {
+            Ok(account) => {
+                app.set_local_account_error(String::new().into());
+                app.set_local_account_form_username(account.username.clone().into());
+                app.set_local_account_password(String::new().into());
+                app.set_local_account_confirm(String::new().into());
+                app.set_local_account_form_lock(account.lock_enabled);
+                refresh_auth_props(&mut inner);
+                refresh_profile_props(&mut inner);
+                refresh_settings_props(&mut inner);
+                refresh_home(&mut inner);
+                refresh_activity(&mut inner);
+                show_toast(
+                    &mut inner,
+                    format!("Local account ready for {}.", account.username),
+                );
+                navigate_root(&mut inner, Screen::Home);
+            }
+            Err(error) => {
+                app.set_local_account_error(error.message.into());
+            }
+        }
+    }
+
+    fn on_local_account_remove(&self) {
+        let mut inner = self.inner.borrow_mut();
+        let app_ui = inner.ui.clone_strong();
+        let app = app_ui.global::<App>();
+        app.set_local_account_error(String::new().into());
+        open_confirm(
+            &mut inner,
+            "Remove local account?",
+            "The local username, password hash, and app lock setting will be permanently deleted from this device. Your datasets, Facebook connection, and workspace are not affected.",
+            "Remove account",
+            true,
+            ConfirmAction::RemoveLocalAccount,
+        );
+    }
+
+    fn on_local_account_toggle_lock(&self, enabled: bool) {
+        let mut inner = self.inner.borrow_mut();
+        match friendscope_auth::set_lock_enabled(
+            inner.platform.as_ref(),
+            inner.storage.as_ref(),
+            enabled,
+        ) {
+            Ok(()) => {
+                refresh_auth_props(&mut inner);
+                refresh_settings_props(&mut inner);
+                show_toast(
+                    &mut inner,
+                    if enabled {
+                        "App lock enabled."
+                    } else {
+                        "App lock disabled."
+                    },
+                );
+            }
+            Err(error) => {
+                let app_ui = inner.ui.clone_strong();
+                let app = app_ui.global::<App>();
+                app.set_local_account_error(error.message.into());
+            }
+        }
+    }
+
+    fn on_app_unlock(&self, password: SharedString) {
+        let mut inner = self.inner.borrow_mut();
+        let app_ui = inner.ui.clone_strong();
+        let app = app_ui.global::<App>();
+        app.set_local_lock_password(String::new().into());
+        if password.is_empty() {
+            app.set_local_account_error("Enter your password or PIN.".into());
+            return;
+        }
+        match friendscope_auth::verify_password(inner.platform.as_ref(), password.as_str()) {
+            Ok(true) => {
+                app.set_local_account_error(String::new().into());
+                navigate_root(&mut inner, Screen::Home);
+            }
+            Ok(false) => {
+                app.set_local_account_error("Incorrect password. Try again.".into());
+            }
+            Err(error) => {
+                app.set_local_account_error(error.message.into());
+            }
+        }
     }
 
     fn on_confirm_accept(&self) {
@@ -647,8 +794,12 @@ impl AppController {
 
     fn on_facebook_offline(&self) {
         let mut inner = self.inner.borrow_mut();
+        if !inner.settings.onboarding_done {
+            inner.settings.onboarding_done = true;
+            let _ = inner.storage.save_settings(&inner.settings);
+        }
         navigate_root(&mut inner, Screen::Home);
-        show_toast(&mut inner, "Offline workspace ready.");
+        show_toast(&mut inner, "Demo mode ready. Your workspace works offline.");
     }
 
     fn on_copy_profile_id(&self) {
@@ -2111,7 +2262,7 @@ fn open_reset_confirm(inner: &mut Inner) {
     open_confirm(
         inner,
         "Reset application data?",
-        "This permanently deletes all datasets, task history, activity, settings, cached profile data, and the stored Facebook access token. FriendScope returns to onboarding.",
+        "This permanently deletes all datasets, task history, activity, settings, cached profile data, the local account, and the stored Facebook access token. FriendScope returns to onboarding.",
         "Reset everything",
         true,
         ConfirmAction::ResetApp,
@@ -2210,6 +2361,91 @@ fn finish_onboarding(inner: &mut Inner) {
     inner.settings.onboarding_done = true;
     let _ = inner.storage.save_settings(&inner.settings);
     navigate_root(inner, Screen::Home);
+}
+
+fn open_local_account(inner: &mut Inner) {
+    let app_ui = inner.ui.clone_strong();
+    let app = app_ui.global::<App>();
+    app.set_local_account_error(String::new().into());
+    app.set_local_account_password(String::new().into());
+    app.set_local_account_confirm(String::new().into());
+    refresh_auth_props(inner);
+    let account = friendscope_auth::local_account(inner.platform.as_ref())
+        .ok()
+        .flatten();
+    let app_ui = inner.ui.clone_strong();
+    let app = app_ui.global::<App>();
+    app.set_local_account_form_username(
+        account
+            .as_ref()
+            .map(|value| value.username.clone())
+            .unwrap_or_default()
+            .into(),
+    );
+    app.set_local_account_form_lock(
+        account
+            .as_ref()
+            .map(|value| value.lock_enabled)
+            .unwrap_or(false),
+    );
+    navigate_push(inner, Screen::LocalAccount);
+}
+
+fn refresh_auth_props(inner: &mut Inner) {
+    let account = friendscope_auth::local_account(inner.platform.as_ref())
+        .ok()
+        .flatten();
+    let connected = inner.profile.connected;
+    let local_name = account
+        .as_ref()
+        .map(|value| value.username.clone())
+        .unwrap_or_default();
+    let has_local = account.is_some();
+    let lock_enabled = account
+        .as_ref()
+        .map(|value| value.lock_enabled)
+        .unwrap_or(false);
+    let mode_label = match (has_local, connected) {
+        (true, true) => "Local account + Facebook",
+        (true, false) => "Local account",
+        (false, true) => "Facebook connected",
+        (false, false) => "Demo mode",
+    };
+    let local_summary = if has_local {
+        format!(
+            "Signed in locally as {} · Lock {}",
+            local_name,
+            if lock_enabled { "on" } else { "off" }
+        )
+    } else {
+        "No local account · Demo mode active".to_string()
+    };
+    let facebook_summary = if connected {
+        if inner.profile.name.is_empty() {
+            "Connected to Facebook".to_string()
+        } else {
+            format!("Connected as {}", inner.profile.name)
+        }
+    } else if inner.auth.is_configured() {
+        "Not connected".to_string()
+    } else {
+        "Not connected · Setup required".to_string()
+    };
+    let demo_summary = if !has_local && !connected {
+        "Demo mode active · No account needed".to_string()
+    } else {
+        "Always available · No account needed".to_string()
+    };
+    let app_ui = inner.ui.clone_strong();
+    let app = app_ui.global::<App>();
+    app.set_local_account_has(has_local);
+    app.set_local_account_name(local_name.into());
+    app.set_local_lock_enabled(lock_enabled);
+    app.set_auth_mode_label(mode_label.into());
+    app.set_settings_local_summary(local_summary.into());
+    app.set_settings_facebook_summary(facebook_summary.into());
+    app.set_settings_demo_summary(demo_summary.into());
+    app.set_fb_configured(inner.auth.is_configured());
 }
 
 fn open_facebook_auth(inner: &mut Inner) {
@@ -2458,10 +2694,15 @@ fn refresh_profile_props(inner: &mut Inner) {
     inner.profile = inner.storage.load_profile().unwrap_or_default();
     let connected = inner.profile.connected;
     let has_data = inner.profile.has_profile_data();
+    let local_account = friendscope_auth::local_account(inner.platform.as_ref())
+        .ok()
+        .flatten();
     let display_name = if !inner.profile.name.is_empty() {
         inner.profile.name.clone()
     } else if connected {
         "Facebook profile".to_string()
+    } else if let Some(account) = &local_account {
+        account.username.clone()
     } else {
         "Not connected".to_string()
     };
@@ -2470,7 +2711,13 @@ fn refresh_profile_props(inner: &mut Inner) {
     } else {
         initials_for(&display_name)
     };
-    let status_label = if connected { "Connected" } else { "Offline" };
+    let status_label = if connected {
+        "Connected"
+    } else if local_account.is_some() {
+        "Local account"
+    } else {
+        "Offline"
+    };
     let last_sync = inner
         .profile
         .last_sync_at
@@ -2526,6 +2773,7 @@ fn refresh_profile_props(inner: &mut Inner) {
         }
         .into(),
     );
+    refresh_auth_props(inner);
 }
 
 fn refresh_sync_history(inner: &mut Inner) {
@@ -2576,9 +2824,14 @@ fn refresh_home(inner: &mut Inner) {
         "Welcome back"
     };
     let summary = if inner.profile.connected {
-        "Your private workspace is ready."
+        "Your private workspace is ready.".to_string()
+    } else if let Ok(Some(account)) = friendscope_auth::local_account(inner.platform.as_ref()) {
+        format!(
+            "Local account · {}. Your workspace stays on this device.",
+            account.username
+        )
     } else {
-        "Your local workspace is ready. Connect Facebook whenever you like."
+        "Demo mode · Your local workspace is ready. Connect Facebook whenever you like.".to_string()
     };
     let tasks = inner.engine.tasks(300);
     let tasks_run = tasks
@@ -2653,6 +2906,7 @@ fn refresh_settings_props(inner: &mut Inner) {
         .into(),
     );
     app.set_app_version(inner.app_version.clone().into());
+    refresh_auth_props(inner);
 }
 
 fn refresh_privacy_props(inner: &mut Inner) {
@@ -2886,6 +3140,15 @@ fn go_back(inner: &mut Inner) {
         hide_confirm(inner);
         return;
     }
+    if inner.current == Screen::LocalAccount {
+        app.set_local_account_password(String::new().into());
+        app.set_local_account_confirm(String::new().into());
+        app.set_local_account_error(String::new().into());
+    }
+    if inner.current == Screen::AppLock {
+        app.set_local_lock_password(String::new().into());
+        app.set_local_account_error(String::new().into());
+    }
     match inner.current {
         Screen::Splash => {}
         Screen::Onboarding => {
@@ -2919,6 +3182,16 @@ fn go_back(inner: &mut Inner) {
 fn on_enter(inner: &mut Inner, screen: Screen) {
     match screen {
         Screen::Splash => {}
+        Screen::LocalAccount => {
+            refresh_auth_props(inner);
+        }
+        Screen::AppLock => {
+            let app_ui = inner.ui.clone_strong();
+            let app = app_ui.global::<App>();
+            app.set_local_account_error(String::new().into());
+            app.set_local_lock_password(String::new().into());
+            refresh_auth_props(inner);
+        }
         Screen::Onboarding => {
             inner
                 .ui
@@ -4190,7 +4463,33 @@ fn execute_confirm(inner: &mut Inner, action: ConfirmAction) {
             refresh_settings_props(inner);
             show_toast(inner, "All datasets removed.");
         }
+        ConfirmAction::RemoveLocalAccount => {
+            match friendscope_auth::remove_local_account(
+                inner.platform.as_ref(),
+                inner.storage.as_ref(),
+            ) {
+                Ok(()) => {
+                    let app_ui = inner.ui.clone_strong();
+                    let app = app_ui.global::<App>();
+                    app.set_local_account_form_username(String::new().into());
+                    app.set_local_account_password(String::new().into());
+                    app.set_local_account_confirm(String::new().into());
+                    app.set_local_account_form_lock(false);
+                    app.set_local_lock_password(String::new().into());
+                    refresh_auth_props(inner);
+                    refresh_settings_props(inner);
+                    refresh_profile_props(inner);
+                    refresh_activity(inner);
+                    show_toast(inner, "Local account removed.");
+                }
+                Err(error) => show_toast(inner, error.message),
+            }
+        }
         ConfirmAction::ResetApp => {
+            let _ = friendscope_auth::remove_local_account(
+                inner.platform.as_ref(),
+                inner.storage.as_ref(),
+            );
             let _ = inner.platform.secure_delete(friendscope_auth::TOKEN_KEY);
             inner.platform.facebook_logout();
             let _ = inner.storage.reset_all();

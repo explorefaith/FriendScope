@@ -82,6 +82,6 @@ pub trait Platform: Send + Sync {
     fn finish_app(&self);
     fn take_events(&self) -> Vec<PlatformEvent>;
     fn app_version(&self) -> String {
-        "1.0.0".to_string()
+        "1.1.0".to_string()
     }
 }

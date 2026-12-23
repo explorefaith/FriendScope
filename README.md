@@ -6,6 +6,7 @@ The app works fully offline without a Facebook connection. When a Meta App ID is
 
 ## Features
 
+- **Local account and app lock**: create an optional on-device username with a password or PIN, stored as a salted PBKDF2-HMAC-SHA256 hash inside the Android Keystore-backed encrypted store. App lock requires the password at launch, and the local account is independent from Facebook. A no-account demo mode is always available.
 - **Personal profile**: view the connected account, app-scoped Facebook ID, connection status, last successful synchronization time, and synchronization history; copy the app-scoped ID; edit local display preferences; disconnect the account; clear cached profile data.
 - **Official Facebook Login**: uses the official `com.facebook.android:facebook-login` SDK with the `public_profile` permission only. Access tokens are stored through Android Keystore-backed AES-GCM encryption, never in plaintext.
 - **Local File Creator**: build datasets from multiline text, ID-only entries, or ID + name entries with a selected delimiter; validate input, preview records, save into the workspace, or export to a user-selected document.
@@ -17,7 +18,7 @@ The app works fully offline without a Facebook connection. When a Meta App ID is
 - **File Import and Export**: Android Storage Access Framework pickers, UTF-8 validation, format detection (TXT, CSV/TSV, JSON), preview, rename, delete with confirmation, file sizes, and processing history.
 - **Task engine**: bounded worker pool, background execution, cancellation, progress reporting, error propagation, persisted history, and per-task details.
 - **Local storage**: SQLite for settings, datasets metadata, profile cache, task history, synchronization history, and activity. Imported dataset contents are stored as private JSONL files.
-- **Design system**: light and dark themes, system theme support, compact bottom navigation, custom Slint components, Inter typography, reduced-motion handling, and the 21 required screens.
+- **Design system**: light and dark themes, system theme support, compact bottom navigation, custom Slint components, Inter typography, reduced-motion handling, and 23 screens including local account and app lock.
 
 ## Repository Layout
 
@@ -59,7 +60,7 @@ cargo clippy --workspace --all-targets --all-features -- -D warnings
 cargo test --workspace
 ```
 
-The automated test suites cover validation and path safety, file parsing for TXT/CSV/JSON, malformed input, invalid UTF-8, duplicate cleaning options, cancellation, creator validation and export formats, balanced file division, filtering modes, ID and name separation, the task engine, SQLite persistence, the Graph client with a local HTTP test server, and authentication/profile synchronization with a mocked `ProfileApi`.
+The automated test suites cover validation and path safety, file parsing for TXT/CSV/JSON, malformed input, invalid UTF-8, duplicate cleaning options, cancellation, creator validation and export formats, balanced file division, filtering modes, ID and name separation, the task engine, SQLite persistence, the Graph client with a local HTTP test server, authentication/profile synchronization with a mocked `ProfileApi`, and local account creation, password verification, validation, app lock toggling, and separation from Facebook authentication.
 
 ## Android Build
 
@@ -127,7 +128,7 @@ Profile synchronization calls the official Graph API endpoint `/v27.0/me?fields=
 ## Data, Privacy, and Safety
 
 - All application data stays in the app's private storage. Imported files are never uploaded automatically.
-- Authentication tokens are encrypted with a Keystore-backed AES-GCM key before storage.
+- Authentication tokens and the local account record (salted password hash and lock setting) are encrypted with a Keystore-backed AES-GCM key before storage. Local passwords are never stored or logged in plaintext.
 - File imports validate UTF-8 and stream data in bounded chunks rather than loading the whole file into memory.
 - Output writes use temporary files and explicit user-confirmed actions; existing files are not overwritten without confirmation.
 - Dataset identifiers and file names are validated or sanitized before use; user-supplied names are never used to build shell commands.

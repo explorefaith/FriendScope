@@ -42,6 +42,20 @@ export global App {
     in-out property <[ActivityItem]> home-activity: [];
     in-out property <bool> home-has-activity: false;
 
+    in-out property <bool> local-account-has: false;
+    in-out property <string> local-account-name: "";
+    in-out property <bool> local-lock-enabled: false;
+    in-out property <string> local-account-error: "";
+    in-out property <string> local-account-form-username: "";
+    in-out property <string> local-account-password: "";
+    in-out property <string> local-account-confirm: "";
+    in-out property <bool> local-account-form-lock: false;
+    in-out property <string> local-lock-password: "";
+    in-out property <string> auth-mode-label: "Demo mode";
+    in-out property <string> settings-local-summary: "No local account · Demo mode";
+    in-out property <string> settings-facebook-summary: "Facebook not connected";
+    in-out property <string> settings-demo-summary: "Demo mode active";
+
     in-out property <bool> fb-configured: false;
     in-out property <string> fb-status: "";
     in-out property <string> fb-error: "";
@@ -179,6 +193,13 @@ export global App {
     callback onboarding-back();
     callback onboarding-skip();
     callback onboarding-complete();
+    callback onboarding-local();
+    callback onboarding-facebook();
+    callback local-account-open();
+    callback local-account-save(username: string, password: string, confirm: string, lock: bool);
+    callback local-account-remove();
+    callback local-account-toggle-lock(enabled: bool);
+    callback app-unlock(password: string);
     callback confirm-accept();
     callback confirm-cancel();
     callback picker-select(id: string);

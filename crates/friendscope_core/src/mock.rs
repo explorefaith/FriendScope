@@ -203,7 +203,7 @@ impl Platform for MockPlatform {
     }
 
     fn app_version(&self) -> String {
-        "1.0.0".to_string()
+        "1.1.0".to_string()
     }
 }
 

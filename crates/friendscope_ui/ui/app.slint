@@ -7,7 +7,7 @@ import { App } from "state.slint";
 import { Screen } from "types.slint";
 import { Icon, LogoMark } from "icons.slint";
 import { AppButton, Card, CodePreview, HintText, TextField } from "widgets.slint";
-import { SplashScreen, OnboardingScreen } from "screens_launch.slint";
+import { SplashScreen, OnboardingScreen, LocalAccountScreen, AppLockScreen } from "screens_launch.slint";
 import { HomeScreen, FacebookAuthScreen, ProfileSyncScreen, ProfileScreen } from "screens_home.slint";
 import { WorkspaceScreen, FileImportScreen, FileExportScreen, FileCreatorScreen, DuplicateCleanerScreen, IdNameFilterScreen, IdSeparatorScreen, NameSeparatorScreen, FileDividerScreen } from "screens_tools.slint";
 import { QueueScreen, TaskDetailsScreen, ActivityHistoryScreen } from "screens_activity.slint";
@@ -100,6 +100,28 @@ export component AppWindow inherits Window {
             opacity: App.current-screen == Screen.Onboarding ? 1 : 0;
             animate opacity { duration: Theme.page; easing: ease-out; }
             OnboardingScreen { width: parent.width; height: parent.height; }
+        }
+
+        Rectangle {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: root.page-height;
+            visible: App.current-screen == Screen.LocalAccount;
+            opacity: App.current-screen == Screen.LocalAccount ? 1 : 0;
+            animate opacity { duration: Theme.page; easing: ease-out; }
+            LocalAccountScreen { width: parent.width; height: parent.height; }
+        }
+
+        Rectangle {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: root.page-height;
+            visible: App.current-screen == Screen.AppLock;
+            opacity: App.current-screen == Screen.AppLock ? 1 : 0;
+            animate opacity { duration: Theme.page; easing: ease-out; }
+            AppLockScreen { width: parent.width; height: parent.height; }
         }
 
         Rectangle {

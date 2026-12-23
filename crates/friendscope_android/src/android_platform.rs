@@ -94,7 +94,7 @@ impl AndroidPlatform {
             bridge,
             events,
             data_root,
-            version: "1.0.0".to_string(),
+            version: "1.1.0".to_string(),
         })
     }
 
