@@ -1,0 +1,849 @@
+import { Theme } from "theme.slint";
+import { App } from "state.slint";
+import { Screen } from "types.slint";
+import { Icon } from "icons.slint";
+import { AppButton, Card, CodePreview, ErrorText, HintText, NavRow, ProgressBar, ScreenHeading, ScrollPage, SectionLabel, StatTile, StatusPill, TapCard, ToolTile, ToggleRow, TopBar } from "widgets.slint";
+
+export component AvatarView inherits Rectangle {
+    in property <length> avatar-size: 48px;
+    in property <bool> has-avatar: false;
+    in property <string> initials: "";
+    in property <image> avatar;
+    in property <bool> connected: false;
+
+    width: avatar-size;
+    height: avatar-size;
+    border-radius: avatar-size / 2;
+    background: root.connected ? Theme.accent-soft : Theme.input;
+    clip: true;
+
+    if root.has-avatar : Image {
+        width: parent.width;
+        height: parent.height;
+        source: root.avatar;
+        image-fit: cover;
+    }
+
+    if !root.has_avatar : Text {
+        width: parent.width;
+        height: parent.height;
+        text: root.initials;
+        font-family: "Inter";
+        font-size: root.avatar-size * 0.38;
+        font-weight: 700;
+        color: root.connected ? Theme.accent : Theme.text2;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+export component HomeScreen inherits Rectangle {
+    background: Theme.bg;
+
+    TopBar {
+        title: "FriendScope";
+        show-action: true;
+        action-icon: "refresh";
+        action => { App.home-sync(); }
+    }
+
+    ScrollPage {
+        y: 52px;
+        height: parent.height - 52px;
+        bottom-pad: 28px;
+
+        ScreenHeading {
+            title: App.home-greeting;
+            subtitle: App.home-summary;
+        }
+
+        Card {
+            HorizontalLayout {
+                spacing: 14px;
+                AvatarView {
+                    avatar-size: 56px;
+                    has-avatar: App.profile-has-avatar;
+                    initials: App.profile-initials;
+                    avatar: App.profile-avatar;
+                    connected: App.profile-connected;
+                }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    max-width: 10000px;
+                    spacing: 3px;
+                    Text {
+                        text: App.profile-name;
+                        font-family: "Inter";
+                        font-size: 17px;
+                        font-weight: 600;
+                        color: Theme.text;
+                        overflow: elide;
+                    }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        StatusPill {
+                            label: App.profile-status-label;
+                            tone: App.profile-connected ? "success" : "neutral";
+                        }
+                        if App.profile-connected && App.show-profile-id-on-home && App.profile-id != "" : Text {
+                            text: "ID · " + App.profile-id;
+                            font-family: "Inter";
+                            font-size: 12px;
+                            color: Theme.text2;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                    }
+                    if App.show-profile-sync-on-home : Text {
+                        text: "Last sync · " + App.profile-last-sync;
+                        font-family: "Inter";
+                        font-size: 12px;
+                        color: Theme.text2;
+                        overflow: elide;
+                    }
+                }
+                Icon {
+                    icon-size: 20px;
+                    name: "chevron-right";
+                    tint: Theme.text2;
+                    opacity: 0.7;
+                }
+            }
+            if App.profile-connected : AppButton {
+                label: "Sync profile";
+                icon: "refresh";
+                kind: "secondary";
+                compact: true;
+                clicked => { App.home-sync(); }
+            }
+            if !App.profile-connected : AppButton {
+                label: "Connect Facebook";
+                icon: "cloud";
+                kind: "soft";
+                compact: true;
+                clicked => { App.home-connect(); }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 10px;
+            StatTile {
+                horizontal-stretch: 1;
+                max-width: 10000px;
+                icon: "list";
+                value: App.home-stat-tasks;
+                label: "Tasks run";
+            }
+            StatTile {
+                horizontal-stretch: 1;
+                max-width: 10000px;
+                icon: "layers";
+                value: App.home-stat-records;
+                label: "Records";
+            }
+            StatTile {
+                horizontal-stretch: 1;
+                max-width: 10000px;
+                icon: "folder";
+                value: App.home-stat-datasets;
+                label: "Datasets";
+            }
+        }
+
+        SectionLabel { text: "QUICK TOOLS"; }
+
+        GridLayout {
+            spacing: 10px;
+            ToolTile {
+                row: 0;
+                col: 0;
+                icon: "plus";
+                title: "File Creator";
+                subtitle: "Build a dataset from text";
+                clicked => { App.navigate(Screen.FileCreator); }
+            }
+            ToolTile {
+                row: 0;
+                col: 1;
+                icon: "layers";
+                title: "Duplicate Cleaner";
+                subtitle: "Remove repeated records";
+                clicked => { App.navigate(Screen.DuplicateCleaner); }
+            }
+            ToolTile {
+                row: 1;
+                col: 0;
+                icon: "filter";
+                title: "ID & Name Filter";
+                subtitle: "Match and separate records";
+                clicked => { App.navigate(Screen.IdNameFilter); }
+            }
+            ToolTile {
+                row: 1;
+                col: 1;
+                icon: "split";
+                title: "File Divider";
+                subtitle: "Split into balanced parts";
+                clicked => { App.navigate(Screen.FileDivider); }
+            }
+        }
+
+        SectionLabel { text: "RECENT ACTIVITY"; }
+
+        if App.home-has-activity : Card {
+            pad: 14px;
+            gap: 0px;
+            for item[index] in App.home-activity : Rectangle {
+                height: 52px;
+                background: transparent;
+                Rectangle {
+                    x: 0;
+                    y: (parent.height - 32px) / 2;
+                    width: 32px;
+                    height: 32px;
+                    border-radius: 10px;
+                    background: item.status-key == "error" ? Theme.error-soft : item.status-key == "cancelled" ? Theme.warning-soft : item.status-key == "success" ? Theme.success-soft : Theme.accent-soft;
+                    Icon {
+                        x: 7px;
+                        y: 7px;
+                        icon-size: 18px;
+                        name: item.category-label == "Sync" ? "cloud" : item.category-label == "Account" ? "user" : item.category-label == "System" ? "settings" : "file";
+                        tint: item.status-key == "error" ? Theme.error : item.status-key == "cancelled" ? Theme.warning : item.status-key == "success" ? Theme.success : Theme.accent;
+                    }
+                }
+                Text {
+                    x: 42px;
+                    y: 8px;
+                    width: parent.width - 100px;
+                    text: item.title;
+                    font-family: "Inter";
+                    font-size: 13.5px;
+                    font-weight: 600;
+                    color: Theme.text;
+                    overflow: elide;
+                }
+                Text {
+                    x: 42px;
+                    y: 26px;
+                    width: parent.width - 100px;
+                    text: item.detail;
+                    font-family: "Inter";
+                    font-size: 11.5px;
+                    color: Theme.text2;
+                    overflow: elide;
+                }
+                Text {
+                    x: parent.width - 76px;
+                    y: 0;
+                    width: 76px;
+                    height: 52px;
+                    vertical-alignment: center;
+                    horizontal-alignment: right;
+                    text: item.time-label;
+                    font-family: "Inter";
+                    font-size: 11px;
+                    color: Theme.text2;
+                    overflow: elide;
+                }
+                if index < App.home-activity.length - 1 : Rectangle {
+                    x: 42px;
+                    y: parent.height - 1px;
+                    width: parent.width - 42px;
+                    height: 1px;
+                    background: Theme.separator;
+                }
+            }
+        }
+
+        if !App.home-has-activity : Card {
+            VerticalLayout {
+                spacing: 6px;
+                HorizontalLayout {
+                    spacing: 10px;
+                    Icon {
+                        icon-size: 20px;
+                        name: "clock";
+                        tint: Theme.text2;
+                    }
+                    Text {
+                        text: "No activity yet";
+                        font-family: "Inter";
+                        font-size: 14px;
+                        font-weight: 600;
+                        color: Theme.text;
+                    }
+                }
+                HintText {
+                    text: "Import a file or run a tool to see your history here.";
+                }
+            }
+        }
+    }
+}
+
+export component FacebookAuthScreen inherits Rectangle {
+    background: Theme.bg;
+
+    TopBar {
+        title: "Facebook Login";
+        show-back: true;
+        back => { App.go-back(); }
+    }
+
+    ScrollPage {
+        y: 52px;
+        height: parent.height - 52px;
+        bottom-pad: 32px;
+
+        ScreenHeading {
+            title: "Connect your Facebook account";
+            subtitle: "Sync your own public profile through Meta's official Facebook Login. Your password is entered only in Facebook's secure login flow.";
+        }
+
+        Card {
+            HorizontalLayout {
+                spacing: 14px;
+                Rectangle {
+                    width: 52px;
+                    height: 52px;
+                    border-radius: 16px;
+                    background: Theme.accent-soft;
+                    Icon {
+                        x: 13px;
+                        y: 13px;
+                        icon-size: 26px;
+                        name: "cloud";
+                        tint: Theme.accent;
+                    }
+                }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    max-width: 10000px;
+                    spacing: 3px;
+                    Text {
+                        text: "Only public_profile is requested";
+                        font-family: "Inter";
+                        font-size: 14.5px;
+                        font-weight: 600;
+                        color: Theme.text;
+                    }
+                    HintText {
+                        text: "FriendScope receives your name, app-scoped Facebook ID, and profile picture. Email and friend lists are never requested.";
+                    }
+                }
+            }
+        }
+
+        if App.fb-configured : VerticalLayout {
+            spacing: 12px;
+            AppButton {
+                label: App.fb-busy ? "Opening Facebook…" : "Continue with Facebook";
+                icon: "cloud";
+                enabled: !App.fb-busy;
+                clicked => { App.facebook-login(); }
+            }
+            if App.fb-error != "" : ErrorText { text: App.fb-error; }
+            AppButton {
+                label: "Continue without connecting";
+                kind: "ghost";
+                clicked => { App.facebook-offline(); }
+            }
+            HintText {
+                text: "Facebook handles your credentials. FriendScope stores the authorized session token using Android Keystore-backed encryption and never prints it in logs.";
+            }
+        }
+
+        if !App.fb-configured : VerticalLayout {
+            spacing: 12px;
+            Card {
+                gap: 12px;
+                HorizontalLayout {
+                    spacing: 8px;
+                    StatusPill {
+                        label: "Setup required";
+                        tone: "warning";
+                    }
+                }
+                Text {
+                    text: "Facebook Login is not configured in this build";
+                    font-family: "Inter";
+                    font-size: 15.5px;
+                    font-weight: 600;
+                    color: Theme.text;
+                    wrap: word-wrap;
+                }
+                HintText {
+                    text: "To enable official Facebook Login, provide a Meta App ID and Client Token when building FriendScope. Set FRIENDSCOPE_FACEBOOK_APP_ID and FRIENDSCOPE_FACEBOOK_CLIENT_TOKEN in the build environment, or add facebook.app.id and facebook.client.token to android/local.properties. The README.md file lists the exact steps, including the redirect and key hash setup for your Meta app.";
+                }
+                Rectangle {
+                    height: 1px;
+                    background: Theme.separator;
+                }
+                HintText {
+                    text: "FriendScope works fully offline without this configuration. All file tools, datasets, and task history remain available.";
+                }
+            }
+            AppButton {
+                label: "Continue in offline mode";
+                icon: "arrow-right";
+                clicked => { App.facebook-offline(); }
+            }
+            if App.fb-error != "" : ErrorText { text: App.fb-error; }
+        }
+
+        SectionLabel { text: "WHAT GETS SYNCED"; }
+
+        Card {
+            pad: 16px;
+            gap: 14px;
+            VerticalLayout {
+                spacing: 2px;
+                Text {
+                    text: "Account name";
+                    font-family: "Inter";
+                    font-size: 14px;
+                    font-weight: 600;
+                    color: Theme.text;
+                }
+                HintText { text: "The name shown on your Facebook profile."; }
+            }
+            VerticalLayout {
+                spacing: 2px;
+                Text {
+                    text: "App-scoped Facebook ID";
+                    font-family: "Inter";
+                    font-size: 14px;
+                    font-weight: 600;
+                    color: Theme.text;
+                }
+                HintText { text: "An identifier that Facebook scopes to FriendScope. It is not a universal Facebook UID."; }
+            }
+            VerticalLayout {
+                spacing: 2px;
+                Text {
+                    text: "Profile picture";
+                    font-family: "Inter";
+                    font-size: 14px;
+                    font-weight: 600;
+                    color: Theme.text;
+                }
+                HintText { text: "Downloaded through the authorized API and cached in private app storage."; }
+            }
+            VerticalLayout {
+                spacing: 2px;
+                Text {
+                    text: "Email";
+                    font-family: "Inter";
+                    font-size: 14px;
+                    font-weight: 600;
+                    color: Theme.text;
+                }
+                HintText { text: "Not requested. FriendScope only asks for public_profile."; }
+            }
+        }
+    }
+}
+
+export component ProfileSyncScreen inherits Rectangle {
+    background: Theme.bg;
+
+    TopBar {
+        title: "Profile Synchronization";
+        show-back: true;
+        back => { App.go-back(); }
+    }
+
+    ScrollPage {
+        y: 52px;
+        height: parent.height - 52px;
+        bottom-pad: 32px;
+
+        ScreenHeading {
+            title: "Sync your profile";
+            subtitle: "Fetch your name, app-scoped Facebook ID, and profile picture through the official Graph API.";
+        }
+
+        Card {
+            gap: 14px;
+            HorizontalLayout {
+                spacing: 12px;
+                Rectangle {
+                    width: 46px;
+                    height: 46px;
+                    border-radius: 14px;
+                    background: App.sync-success ? Theme.success-soft : App.sync-error != "" ? Theme.error-soft : Theme.accent-soft;
+                    Icon {
+                        x: 11px;
+                        y: 11px;
+                        icon-size: 24px;
+                        name: App.sync-success ? "check-circle" : App.sync-error != "" ? "warning" : "cloud";
+                        tint: App.sync-success ? Theme.success : App.sync-error != "" ? Theme.error : Theme.accent;
+                    }
+                }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    max-width: 10000px;
+                    spacing: 2px;
+                    Text {
+                        text: App.sync-status-text;
+                        font-family: "Inter";
+                        font-size: 15.5px;
+                        font-weight: 600;
+                        color: Theme.text;
+                        wrap: word-wrap;
+                    }
+                    Text {
+                        text: "Last successful sync · " + App.sync-last-time;
+                        font-family: "Inter";
+                        font-size: 12px;
+                        color: Theme.text2;
+                    }
+                }
+            }
+            if App.sync-running : ProgressBar { percent: App.sync-progress; }
+            if App.sync-success : StatusPill { label: "Profile up to date"; tone: "success"; }
+            if App.sync-result != "" : HintText { text: App.sync-result; }
+            if App.sync-error != "" : ErrorText { text: App.sync-error; }
+            AppButton {
+                label: App.sync-running ? "Cancel sync" : (App.profile-connected ? "Sync now" : "Connect Facebook");
+                icon: App.sync-running ? "close" : (App.profile-connected ? "refresh" : "cloud");
+                kind: App.sync-running ? "secondary" : "primary";
+                clicked => {
+                    if (App.sync-running) {
+                        App.sync-cancel();
+                    } else if (App.profile-connected) {
+                        App.sync-start();
+                    } else {
+                        App.sync-retry();
+                    }
+                }
+            }
+        }
+
+        SectionLabel { text: "SYNC DETAILS"; }
+
+        Card {
+            pad: 16px;
+            gap: 0px;
+            Rectangle {
+                height: 44px;
+                Text {
+                    x: 0;
+                    y: 0;
+                    height: parent.height;
+                    vertical-alignment: center;
+                    text: "Connection";
+                    font-family: "Inter";
+                    font-size: 14px;
+                    color: Theme.text2;
+                }
+                Text {
+                    x: parent.width - 160px;
+                    y: 0;
+                    width: 160px;
+                    height: parent.height;
+                    vertical-alignment: center;
+                    horizontal-alignment: right;
+                    text: App.profile-status-label;
+                    font-family: "Inter";
+                    font-size: 14px;
+                    font-weight: 600;
+                    color: App.profile-connected ? Theme.success : Theme.text2;
+                }
+            }
+            Rectangle {
+                height: 1px;
+                background: Theme.separator;
+            }
+            Rectangle {
+                height: 44px;
+                Text {
+                    x: 0;
+                    y: 0;
+                    height: parent.height;
+                    vertical-alignment: center;
+                    text: "App-scoped ID";
+                    font-family: "Inter";
+                    font-size: 14px;
+                    color: Theme.text2;
+                }
+                Text {
+                    x: parent.width - 170px;
+                    y: 0;
+                    width: 170px;
+                    height: parent.height;
+                    vertical-alignment: center;
+                    horizontal-alignment: right;
+                    text: App.profile-id == "" ? "—" : App.profile-id;
+                    font-family: "Inter";
+                    font-size: 13.5px;
+                    font-weight: 600;
+                    color: Theme.text;
+                    overflow: elide;
+                }
+            }
+            Rectangle {
+                height: 1px;
+                background: Theme.separator;
+            }
+            Rectangle {
+                height: 44px;
+                Text {
+                    x: 0;
+                    y: 0;
+                    height: parent.height;
+                    vertical-alignment: center;
+                    text: "Account name";
+                    font-family: "Inter";
+                    font-size: 14px;
+                    color: Theme.text2;
+                }
+                Text {
+                    x: parent.width - 180px;
+                    y: 0;
+                    width: 180px;
+                    height: parent.height;
+                    vertical-alignment: center;
+                    horizontal-alignment: right;
+                    text: App.profile-name;
+                    font-family: "Inter";
+                    font-size: 14px;
+                    font-weight: 600;
+                    color: Theme.text;
+                    overflow: elide;
+                }
+            }
+        }
+
+        HintText {
+            text: "Profile picture URLs can expire. Each synchronization downloads the current picture through the authorized API and replaces the cached copy in private storage.";
+        }
+    }
+}
+
+export component ProfileScreen inherits Rectangle {
+    background: Theme.bg;
+
+    TopBar {
+        title: "Profile";
+        show-action: true;
+        action-icon: "refresh";
+        action => { App.sync-now(); }
+    }
+
+    ScrollPage {
+        y: 52px;
+        height: parent.height - 52px;
+        bottom-pad: 32px;
+
+        ScreenHeading {
+            title: "Your profile";
+            subtitle: "Manage your Facebook connection, cached profile, and local display preferences.";
+        }
+
+        Card {
+            pad: 20px;
+            gap: 12px;
+            HorizontalLayout {
+                alignment: center;
+                AvatarView {
+                    avatar-size: 84px;
+                    has-avatar: App.profile-has-avatar;
+                    initials: App.profile-initials;
+                    avatar: App.profile-avatar;
+                    connected: App.profile-connected;
+                }
+            }
+            Text {
+                text: App.profile-name;
+                font-family: "Inter";
+                font-size: 22px;
+                font-weight: 700;
+                color: Theme.text;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                alignment: center;
+                spacing: 8px;
+                StatusPill {
+                    label: App.profile-status-label;
+                    tone: App.profile-connected ? "success" : "neutral";
+                }
+            }
+            if App.profile-id != "" : Rectangle {
+                height: 1px;
+                background: Theme.separator;
+            }
+            if App.profile-id != "" : VerticalLayout {
+                spacing: 4px;
+                Text {
+                    text: "APP-SCOPED FACEBOOK ID";
+                    font-family: "Inter";
+                    font-size: 11px;
+                    font-weight: 600;
+                    letter-spacing: 0.9px;
+                    color: Theme.text2;
+                    horizontal-alignment: center;
+                }
+                Text {
+                    text: App.profile-id;
+                    font-family: "Inter";
+                    font-size: 16px;
+                    font-weight: 600;
+                    color: Theme.text;
+                    horizontal-alignment: center;
+                }
+                AppButton {
+                    label: "Copy ID";
+                    icon: "copy";
+                    kind: "soft";
+                    compact: true;
+                    clicked => { App.copy-profile-id(); }
+                }
+                HintText {
+                    text: "Scoped to FriendScope by Facebook. This is not a universal Facebook UID.";
+                    horizontal-alignment: center;
+                }
+            }
+            Rectangle {
+                height: 1px;
+                background: Theme.separator;
+            }
+            HorizontalLayout {
+                alignment: center;
+                spacing: 6px;
+                Icon {
+                    icon-size: 16px;
+                    name: "clock";
+                    tint: Theme.text2;
+                }
+                Text {
+                    text: "Last successful sync · " + App.profile-last-sync;
+                    font-family: "Inter";
+                    font-size: 12.5px;
+                    color: Theme.text2;
+                }
+            }
+            if App.profile-connected : AppButton {
+                label: "Sync profile";
+                icon: "refresh";
+                clicked => { App.sync-now(); }
+            }
+            if !App.profile-connected : AppButton {
+                label: "Connect Facebook";
+                icon: "cloud";
+                clicked => { App.open-facebook-auth(); }
+            }
+            if App.profile-connected : AppButton {
+                label: "Disconnect Facebook Account";
+                icon: "logout";
+                kind: "secondary";
+                clicked => { App.disconnect-facebook(); }
+            }
+            if !App.profile-connected : HintText {
+                text: "FriendScope is running in offline mode. Your local tools and datasets work without a Facebook account.";
+                horizontal-alignment: center;
+            }
+        }
+
+        SectionLabel { text: "LOCAL DISPLAY PREFERENCES"; }
+
+        Card {
+            pad: 16px;
+            gap: 0px;
+            ToggleRow {
+                title: "Show app-scoped ID on Home";
+                checked: App.pref-show-id-on-home;
+                toggled => { App.toggle-profile-pref("show_id_home", !App.pref-show-id-on-home); }
+            }
+            Rectangle {
+                height: 1px;
+                background: Theme.separator;
+            }
+            ToggleRow {
+                title: "Show last sync time on Home";
+                checked: App.pref-show-sync-on-home;
+                toggled => { App.toggle-profile-pref("show_sync_home", !App.pref-show-sync-on-home); }
+            }
+        }
+
+        SectionLabel { text: "SYNC HISTORY"; }
+
+        Card {
+            pad: 16px;
+            gap: 0px;
+            if App.sync-history-empty : HintText {
+                text: "No synchronization attempts yet.";
+            }
+            for item[index] in App.sync-history : Rectangle {
+                height: 58px;
+                Rectangle {
+                    x: 0;
+                    y: 10px;
+                    width: 32px;
+                    height: 32px;
+                    border-radius: 10px;
+                    background: item.status-key == "success" ? Theme.success-soft : item.status-key == "failed" ? Theme.error-soft : Theme.input;
+                    Icon {
+                        x: 7px;
+                        y: 7px;
+                        icon-size: 18px;
+                        name: item.status-key == "success" ? "check" : item.status-key == "failed" ? "warning" : "logout";
+                        tint: item.status-key == "success" ? Theme.success : item.status-key == "failed" ? Theme.error : Theme.text2;
+                    }
+                }
+                Text {
+                    x: 42px;
+                    y: 10px;
+                    width: parent.width - 42px;
+                    text: item.message;
+                    font-family: "Inter";
+                    font-size: 13px;
+                    color: Theme.text;
+                    wrap: word-wrap;
+                    line-height-factor: 1.25;
+                }
+                Text {
+                    x: 42px;
+                    y: 36px;
+                    width: parent.width - 42px;
+                    text: item.time-label;
+                    font-family: "Inter";
+                    font-size: 11px;
+                    color: Theme.text2;
+                }
+                if index < App.sync-history.length - 1 : Rectangle {
+                    x: 42px;
+                    y: parent.height - 1px;
+                    width: parent.width - 42px;
+                    height: 1px;
+                    background: Theme.separator;
+                }
+            }
+        }
+
+        SectionLabel { text: "LOCAL DATA"; }
+
+        Card {
+            pad: 12px;
+            gap: 0px;
+            NavRow {
+                icon: "trash";
+                title: "Clear cached profile data";
+                subtitle: "Remove cached picture, name, ID, and sync history";
+                clicked => { App.clear-profile-cache(); }
+            }
+            Rectangle {
+                height: 1px;
+                background: Theme.separator;
+            }
+            NavRow {
+                icon: "shield";
+                title: "Privacy & Security";
+                subtitle: "Review permissions and local data controls";
+                clicked => { App.navigate(Screen.PrivacySecurity); }
+            }
+        }
+    }
+}

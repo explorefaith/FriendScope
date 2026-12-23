@@ -1,0 +1,33 @@
+import "fonts/Inter-Regular.ttf";
+import "fonts/Inter-Medium.ttf";
+import "fonts/Inter-SemiBold.ttf";
+import "fonts/Inter-Bold.ttf";
+
+export global Theme {
+    in-out property <bool> dark: false;
+    in-out property <bool> reduce-motion: false;
+
+    out property <color> bg: dark ? #101114 : #F7F7F5;
+    out property <color> surface: dark ? #191B20 : #FFFFFF;
+    out property <color> elevated: dark ? #212329 : #FFFFFF;
+    out property <color> input: dark ? #23262D : #F1F1EE;
+    out property <color> text: dark ? #F4F4F5 : #191A1C;
+    out property <color> text2: dark ? #A1A3AA : #777B82;
+    out property <color> accent: dark ? #6D9CFF : #3478F6;
+    out property <color> separator: dark ? #2A2D35 : #E9E9E6;
+    out property <color> success: dark ? #4CC38A : #269B68;
+    out property <color> warning: dark ? #E2B25A : #D99A32;
+    out property <color> error: dark ? #F07171 : #D94B4B;
+    out property <color> accent-soft: dark ? #1D2B47 : #E9F0FE;
+    out property <color> success-soft: dark ? #163027 : #E4F4EC;
+    out property <color> warning-soft: dark ? #33291A : #FBF1DF;
+    out property <color> error-soft: dark ? #3A2023 : #FBE9E9;
+    out property <color> overlay: dark ? rgba(0, 0, 0, 0.66) : rgba(16, 17, 20, 0.38);
+    out property <color> on-accent: #FFFFFF;
+    out property <color> track: dark ? #2A2D35 : #ECECE8;
+    out property <color> shadow: dark ? rgba(0, 0, 0, 0.4) : rgba(25, 26, 28, 0.08);
+
+    out property <length> pad: 22px;
+    out property <duration> page: reduce-motion ? 0ms : 240ms;
+    out property <duration> fast: reduce-motion ? 0ms : 170ms;
+}

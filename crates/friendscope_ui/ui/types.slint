@@ -1,0 +1,81 @@
+export enum Screen {
+    Splash,
+    Onboarding,
+    Home,
+    FacebookAuth,
+    ProfileSync,
+    ProfileDetails,
+    Workspace,
+    FileCreator,
+    DuplicateCleaner,
+    IdNameFilter,
+    IdSeparator,
+    NameSeparator,
+    FileDivider,
+    FileImport,
+    FileExport,
+    ProcessingQueue,
+    TaskDetails,
+    ActivityHistory,
+    Settings,
+    PrivacySecurity,
+    About,
+}
+
+export struct DatasetItem {
+    id: string,
+    name: string,
+    meta: string,
+    detail: string,
+    badge: string,
+}
+
+export struct TaskItem {
+    id: string,
+    title: string,
+    kind-label: string,
+    status-label: string,
+    status-key: string,
+    percent: int,
+    progress-text: string,
+    counts-text: string,
+    elapsed-text: string,
+    summary: string,
+    message: string,
+    error-text: string,
+    is-active: bool,
+    can-cancel: bool,
+    created-label: string,
+}
+
+export struct ActivityItem {
+    id: string,
+    category-label: string,
+    title: string,
+    detail: string,
+    status-label: string,
+    status-key: string,
+    time-label: string,
+}
+
+export struct PickerItem {
+    id: string,
+    name: string,
+    detail: string,
+}
+
+export struct SyncHistoryItem {
+    message: string,
+    time-label: string,
+    status-key: string,
+}
+
+export struct GroupItem {
+    name: string,
+    detail: string,
+}
+
+export struct PartItem {
+    name: string,
+    count-label: string,
+}

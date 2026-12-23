@@ -1,0 +1,16 @@
+[package]
+name = "friendscope_auth"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+friendscope_core = { workspace = true }
+friendscope_storage = { workspace = true }
+friendscope_network = { workspace = true }
+friendscope_files = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+friendscope_core = { workspace = true, features = ["testing"] }
+tempfile = { workspace = true }

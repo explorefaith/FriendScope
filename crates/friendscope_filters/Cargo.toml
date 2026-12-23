@@ -1,0 +1,11 @@
+[package]
+name = "friendscope_filters"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+friendscope_core = { workspace = true }
+friendscope_files = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }

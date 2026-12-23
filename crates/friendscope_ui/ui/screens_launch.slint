@@ -1,0 +1,282 @@
+import { Theme } from "theme.slint";
+import { App } from "state.slint";
+import { Icon, LogoMark } from "icons.slint";
+import { AppButton, ScreenHeading } from "widgets.slint";
+
+export component SplashScreen inherits Rectangle {
+    background: Theme.bg;
+
+    property <float> reveal: 0;
+    animate reveal { duration: Theme.reduce-motion ? 0ms : 650ms; easing: ease-out; }
+
+    init => {
+        root.reveal = 1;
+    }
+
+    splash-timer := Timer {
+        interval: 1350ms;
+        running: true;
+        triggered => {
+            self.running = false;
+            App.splash-finished();
+        }
+    }
+
+    VerticalLayout {
+        alignment: center;
+        spacing: 14px;
+
+        Rectangle {
+            width: 86px;
+            height: 86px;
+            border-radius: 25px;
+            background: Theme.accent;
+            drop-shadow-blur: 24px;
+            drop-shadow-color: Theme.accent.with-alpha(0.3);
+            drop-shadow-offset-y: 8px;
+            opacity: root.reveal;
+            vertical-stretch: 0;
+            Icon {
+                x: 22px;
+                y: 22px;
+                icon-size: 42px;
+                name: "sparkle";
+                filled: true;
+                tint: #FFFFFF;
+            }
+        }
+
+        Text {
+            text: "FriendScope";
+            font-family: "Inter";
+            font-size: 32px;
+            font-weight: 700;
+            color: Theme.text;
+            horizontal-alignment: center;
+            opacity: root.reveal;
+            vertical-stretch: 0;
+        }
+
+        Text {
+            text: "Your data. Your focus.";
+            font-family: "Inter";
+            font-size: 14.5px;
+            color: Theme.text2;
+            horizontal-alignment: center;
+            opacity: root.reveal;
+            vertical-stretch: 0;
+        }
+    }
+
+    Text {
+        x: 0;
+        y: parent.height - 58px;
+        width: parent.width;
+        text: "Local-first · Private by design";
+        font-family: "Inter";
+        font-size: 12px;
+        color: Theme.text2;
+        horizontal-alignment: center;
+        opacity: 0.85;
+    }
+}
+
+export component OnboardingScreen inherits Rectangle {
+    background: Theme.bg;
+
+    property <int> page: clamp(App.onboarding-page, 0, 2);
+    property <string> page-title: root.page == 0 ? "Private by design"
+        : root.page == 1 ? "Six focused file tools"
+        : "Your Facebook profile, on your terms";
+    property <string> page-body: root.page == 0
+        ? "FriendScope keeps your datasets, cached profile, and task history on this device. Nothing is uploaded unless you choose to connect Facebook."
+        : root.page == 1
+        ? "Create datasets, remove duplicates, filter by ID or name, separate records, and divide large files into balanced parts. Every operation runs locally in Rust."
+        : "Connect with official Facebook Login to sync your name, app-scoped ID, and profile picture. FriendScope never asks for your Facebook password.";
+    property <string> page-icon: root.page == 0 ? "shield" : root.page == 1 ? "tools" : "cloud";
+    property <string> page-kicker: root.page == 0 ? "PRIVATE WORKSPACE" : root.page == 1 ? "LOCAL TOOLS" : "PROFILE SYNC";
+
+    Rectangle {
+        x: 14px;
+        y: 14px;
+        width: 78px;
+        height: 34px;
+        border-radius: 17px;
+        background: skip-touch.pressed ? Theme.input : transparent;
+        Text {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: parent.height;
+            text: "Skip";
+            font-family: "Inter";
+            font-size: 14px;
+            font-weight: 500;
+            color: Theme.text2;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+        skip-touch := TouchArea {
+            clicked => { App.onboarding-skip(); }
+        }
+    }
+
+    VerticalLayout {
+        x: Theme.pad;
+        y: 62px;
+        width: parent.width - Theme.pad * 2;
+        height: parent.height - 62px - 136px;
+        spacing: 22px;
+        alignment: start;
+
+        Rectangle {
+            width: parent.width;
+            height: 250px;
+            vertical-stretch: 0;
+            border-radius: 28px;
+            background: Theme.surface;
+            drop-shadow-blur: 24px;
+            drop-shadow-color: Theme.shadow;
+            drop-shadow-offset-y: 8px;
+            clip: true;
+
+            Rectangle {
+                x: parent.width - 150px;
+                y: -50px;
+                width: 210px;
+                height: 210px;
+                border-radius: 105px;
+                background: Theme.accent.with-alpha(0.08);
+            }
+            Rectangle {
+                x: -40px;
+                y: parent.height - 100px;
+                width: 150px;
+                height: 150px;
+                border-radius: 75px;
+                background: Theme.accent.with-alpha(0.06);
+            }
+
+            Rectangle {
+                x: (parent.width - 96px) / 2;
+                y: (parent.height - 96px) / 2 - 12px;
+                width: 96px;
+                height: 96px;
+                border-radius: 28px;
+                background: Theme.accent-soft;
+                Icon {
+                    x: 23px;
+                    y: 23px;
+                    icon-size: 50px;
+                    name: root.page-icon;
+                    tint: Theme.accent;
+                }
+            }
+
+            Text {
+                x: 0;
+                y: parent.height - 52px;
+                width: parent.width;
+                text: root.page-kicker;
+                font-family: "Inter";
+                font-size: 11px;
+                font-weight: 600;
+                letter-spacing: 1.2px;
+                color: Theme.text2;
+                horizontal-alignment: center;
+            }
+        }
+
+        VerticalLayout {
+            spacing: 10px;
+            width: parent.width;
+            vertical-stretch: 0;
+            Text {
+                text: root.page-title;
+                font-family: "Inter";
+                font-size: 27px;
+                font-weight: 700;
+                color: Theme.text;
+                wrap: word-wrap;
+                horizontal-alignment: center;
+            }
+            Text {
+                text: root.page-body;
+                font-family: "Inter";
+                font-size: 15px;
+                color: Theme.text2;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+                line-height-factor: 1.42;
+            }
+        }
+    }
+
+    VerticalLayout {
+        x: Theme.pad;
+        y: parent.height - 126px;
+        width: parent.width - Theme.pad * 2;
+        spacing: 14px;
+
+        HorizontalLayout {
+            alignment: center;
+            spacing: 7px;
+            Rectangle {
+                width: root.page == 0 ? 22px : 7px;
+                height: 7px;
+                border-radius: 4px;
+                background: root.page == 0 ? Theme.accent : Theme.separator;
+                animate width { duration: Theme.fast; easing: ease-out; }
+                animate background { duration: Theme.fast; }
+            }
+            Rectangle {
+                width: root.page == 1 ? 22px : 7px;
+                height: 7px;
+                border-radius: 4px;
+                background: root.page == 1 ? Theme.accent : Theme.separator;
+                animate width { duration: Theme.fast; easing: ease-out; }
+                animate background { duration: Theme.fast; }
+            }
+            Rectangle {
+                width: root.page == 2 ? 22px : 7px;
+                height: 7px;
+                border-radius: 4px;
+                background: root.page == 2 ? Theme.accent : Theme.separator;
+                animate width { duration: Theme.fast; easing: ease-out; }
+                animate background { duration: Theme.fast; }
+            }
+        }
+
+        if root.page < 2 : HorizontalLayout {
+            spacing: 10px;
+            AppButton {
+                width: root.page > 0 ? 110px : 0px;
+                visible: root.page > 0;
+                label: "Back";
+                kind: "secondary";
+                clicked => { App.onboarding-back(); }
+            }
+            AppButton {
+                horizontal-stretch: 1;
+                max-width: 10000px;
+                label: "Continue";
+                icon: "arrow-right";
+                clicked => { App.onboarding-next(); }
+            }
+        }
+
+        if root.page == 2 : VerticalLayout {
+            spacing: 8px;
+            AppButton {
+                label: "Get Started";
+                icon: "arrow-right";
+                clicked => { App.onboarding-complete(); }
+            }
+            AppButton {
+                label: "Continue offline";
+                kind: "ghost";
+                clicked => { App.onboarding-skip(); }
+            }
+        }
+    }
+}

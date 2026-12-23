@@ -1,0 +1,399 @@
+import { Theme } from "theme.slint";
+import { App } from "state.slint";
+import { Screen } from "types.slint";
+import { Icon } from "icons.slint";
+import { AppButton, Card, EmptyState, ErrorText, HintText, ProgressBar, ScreenHeading, ScrollPage, SectionLabel, Segmented, StatusPill, TopBar } from "widgets.slint";
+
+export component DetailRow inherits Rectangle {
+    in property <string> label;
+    in property <string> value;
+    in property <color> value-color: Theme.text;
+
+    height: 38px;
+
+    Text {
+        x: 0;
+        y: 0;
+        height: parent.height;
+        width: parent.width * 0.46;
+        vertical-alignment: center;
+        text: root.label;
+        font-family: "Inter";
+        font-size: 13.5px;
+        color: Theme.text2;
+    }
+    Text {
+        x: parent.width * 0.46;
+        y: 0;
+        width: parent.width * 0.54;
+        height: parent.height;
+        vertical-alignment: center;
+        horizontal-alignment: right;
+        text: root.value;
+        font-family: "Inter";
+        font-size: 13.5px;
+        font-weight: 600;
+        color: root.value-color;
+        overflow: elide;
+    }
+}
+
+export component QueueScreen inherits Rectangle {
+    background: Theme.bg;
+
+    TopBar {
+        title: "Activity";
+        show-action: true;
+        action-icon: "clock";
+        action => { App.queue-open-history(); }
+    }
+
+    ScrollPage {
+        y: 52px;
+        height: parent.height - 52px;
+        bottom-pad: 28px;
+
+        ScreenHeading {
+            title: "Processing queue";
+            subtitle: App.queue-summary;
+        }
+
+        if App.queue-empty : Card {
+            pad: 18px;
+            EmptyState {
+                icon: "clock";
+                title: "No tasks yet";
+                message: "Imports, exports, and tool runs appear here with live progress and results.";
+                action-label: "Open workspace";
+                action => { App.navigate(Screen.Workspace); }
+            }
+        }
+
+        for task in App.tasks : Card {
+            pad: 14px;
+            gap: 10px;
+            HorizontalLayout {
+                spacing: 12px;
+                Rectangle {
+                    width: 40px;
+                    height: 40px;
+                    border-radius: 12px;
+                    background: task.status-key == "completed" ? Theme.success-soft : task.status-key == "failed" ? Theme.error-soft : task.status-key == "cancelled" ? Theme.warning-soft : task.status-key == "running" ? Theme.accent-soft : Theme.input;
+                    Icon {
+                        x: 9px;
+                        y: 9px;
+                        icon-size: 22px;
+                        name: task.status-key == "completed" ? "check" : task.status-key == "failed" ? "warning" : task.status-key == "cancelled" ? "close" : task.status-key == "running" ? "refresh" : "clock";
+                        tint: task.status-key == "completed" ? Theme.success : task.status-key == "failed" ? Theme.error : task.status-key == "cancelled" ? Theme.warning : task.status-key == "running" ? Theme.accent : Theme.text2;
+                    }
+                }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    max-width: 10000px;
+                    spacing: 2px;
+                    Text {
+                        text: task.title;
+                        font-family: "Inter";
+                        font-size: 14.5px;
+                        font-weight: 600;
+                        color: Theme.text;
+                        overflow: elide;
+                    }
+                    Text {
+                        text: task.kind-label + " · " + task.created-label;
+                        font-family: "Inter";
+                        font-size: 11.5px;
+                        color: Theme.text2;
+                        overflow: elide;
+                    }
+                }
+                VerticalLayout {
+                    spacing: 4px;
+                    alignment: end;
+                    StatusPill {
+                        label: task.status-label;
+                        tone: task.status-key == "completed" ? "success" : task.status-key == "failed" ? "error" : task.status-key == "cancelled" ? "warning" : task.status-key == "running" ? "accent" : "neutral";
+                    }
+                    Text {
+                        text: task.elapsed-text;
+                        font-family: "Inter";
+                        font-size: 11px;
+                        color: Theme.text2;
+                        horizontal-alignment: right;
+                    }
+                }
+            }
+            if task.is-active : VerticalLayout {
+                spacing: 6px;
+                ProgressBar { percent: task.percent; }
+                Text {
+                    text: task.message == "" ? task.progress-text : task.message + " · " + task.progress-text;
+                    font-family: "Inter";
+                    font-size: 12px;
+                    color: Theme.text2;
+                    wrap: word-wrap;
+                }
+            }
+            if !task.is-active : Text {
+                text: task.error-text != "" ? task.error-text : (task.summary != "" ? task.summary : task.counts-text);
+                font-family: "Inter";
+                font-size: 12.5px;
+                color: task.status-key == "failed" ? Theme.error : Theme.text2;
+                wrap: word-wrap;
+                line-height-factor: 1.35;
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                AppButton {
+                    horizontal-stretch: 1;
+                    max-width: 10000px;
+                    label: "Details";
+                    kind: "secondary";
+                    compact: true;
+                    clicked => { App.queue-open(task.id); }
+                }
+                if task.can-cancel : AppButton {
+                    horizontal-stretch: 1;
+                    max-width: 10000px;
+                    label: "Cancel";
+                    icon: "close";
+                    kind: "soft";
+                    compact: true;
+                    clicked => { App.queue-cancel(task.id); }
+                }
+            }
+        }
+    }
+}
+
+export component TaskDetailsScreen inherits Rectangle {
+    background: Theme.bg;
+
+    TopBar {
+        title: "Task Details";
+        show-back: true;
+        back => { App.go-back(); }
+    }
+
+    ScrollPage {
+        y: 52px;
+        height: parent.height - 52px;
+        bottom-pad: 32px;
+
+        ScreenHeading {
+            title: App.task-detail-title;
+            subtitle: App.task-detail-kind + " · " + App.task-detail-created;
+        }
+
+        Card {
+            gap: 12px;
+            HorizontalLayout {
+                spacing: 12px;
+                Rectangle {
+                    width: 48px;
+                    height: 48px;
+                    border-radius: 15px;
+                    background: App.task-detail-status-key == "completed" ? Theme.success-soft : App.task-detail-status-key == "failed" ? Theme.error-soft : App.task-detail-status-key == "cancelled" ? Theme.warning-soft : App.task-detail-status-key == "running" ? Theme.accent-soft : Theme.input;
+                    Icon {
+                        x: 12px;
+                        y: 12px;
+                        icon-size: 24px;
+                        name: App.task-detail-status-key == "completed" ? "check" : App.task-detail-status-key == "failed" ? "warning" : App.task-detail-status-key == "cancelled" ? "close" : App.task-detail-status-key == "running" ? "refresh" : "clock";
+                        tint: App.task-detail-status-key == "completed" ? Theme.success : App.task-detail-status-key == "failed" ? Theme.error : App.task-detail-status-key == "cancelled" ? Theme.warning : App.task-detail-status-key == "running" ? Theme.accent : Theme.text2;
+                    }
+                }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    max-width: 10000px;
+                    spacing: 4px;
+                    StatusPill {
+                        label: App.task-detail-status;
+                        tone: App.task-detail-status-key == "completed" ? "success" : App.task-detail-status-key == "failed" ? "error" : App.task-detail-status-key == "cancelled" ? "warning" : App.task-detail-status-key == "running" ? "accent" : "neutral";
+                    }
+                    Text {
+                        text: App.task-detail-message;
+                        font-family: "Inter";
+                        font-size: 13px;
+                        color: Theme.text2;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+            if App.task-detail-active : VerticalLayout {
+                spacing: 6px;
+                ProgressBar { percent: App.task-detail-progress; }
+                Text {
+                    text: App.task-detail-progress + "% complete";
+                    font-family: "Inter";
+                    font-size: 12px;
+                    color: Theme.text2;
+                }
+            }
+            if App.task-detail-error != "" : ErrorText { text: App.task-detail-error; }
+        }
+
+        SectionLabel { text: "PROGRESS"; }
+
+        Card {
+            pad: 16px;
+            gap: 0px;
+            DetailRow { label: "Total"; value: App.task-detail-total; }
+            Rectangle { height: 1px; background: Theme.separator; }
+            DetailRow { label: "Processed"; value: App.task-detail-processed; }
+            Rectangle { height: 1px; background: Theme.separator; }
+            DetailRow { label: "Succeeded"; value: App.task-detail-success; value-color: Theme.success; }
+            Rectangle { height: 1px; background: Theme.separator; }
+            DetailRow { label: "Skipped"; value: App.task-detail-skipped; }
+            Rectangle { height: 1px; background: Theme.separator; }
+            DetailRow { label: "Errors"; value: App.task-detail-errors; value-color: App.task-detail-errors == "0" ? Theme.text : Theme.error; }
+            Rectangle { height: 1px; background: Theme.separator; }
+            DetailRow { label: "Elapsed"; value: App.task-detail-elapsed; }
+            Rectangle { height: 1px; background: Theme.separator; }
+            DetailRow { label: "Created"; value: App.task-detail-created; }
+        }
+
+        if App.task-detail-summary != "" : Card {
+            gap: 6px;
+            SectionLabel { text: "SUMMARY"; }
+            Text {
+                text: App.task-detail-summary;
+                font-family: "Inter";
+                font-size: 14px;
+                color: Theme.text;
+                wrap: word-wrap;
+                line-height-factor: 1.4;
+            }
+        }
+
+        if App.task-detail-input != "" || App.task-detail-output != "" : Card {
+            pad: 16px;
+            gap: 0px;
+            if App.task-detail-input != "" : DetailRow { label: "Input"; value: App.task-detail-input; }
+            if App.task-detail-input != "" && App.task-detail-output != "" : Rectangle { height: 1px; background: Theme.separator; }
+            if App.task-detail-output != "" : DetailRow { label: "Output"; value: App.task-detail-output; }
+        }
+
+        if App.task-detail-can-cancel : AppButton {
+            label: "Cancel task";
+            icon: "close";
+            kind: "secondary";
+            clicked => { App.task-cancel(App.task-detail-id); }
+        }
+        AppButton {
+            label: "View processing queue";
+            kind: "ghost";
+            clicked => { App.task-open-queue(); }
+        }
+        HintText {
+            text: "Cancellation stops the task at the next safe checkpoint. Files that were already published remain in their destinations.";
+        }
+    }
+}
+
+export component ActivityHistoryScreen inherits Rectangle {
+    background: Theme.bg;
+
+    TopBar {
+        title: "Activity History";
+        show-back: true;
+        show-action: true;
+        action-icon: "trash";
+        back => { App.go-back(); }
+        action => { App.activity-clear(); }
+    }
+
+    ScrollPage {
+        y: 52px;
+        height: parent.height - 52px;
+        bottom-pad: 32px;
+
+        ScreenHeading {
+            title: "Activity history";
+            subtitle: App.activity-summary;
+        }
+
+        Segmented {
+            options: ["All", "Files", "Sync", "Account"];
+            selected: App.activity-filter;
+            chosen(index) => { App.activity-filter-changed(index); }
+        }
+
+        if App.activity-empty : Card {
+            pad: 18px;
+            EmptyState {
+                icon: "clock";
+                title: "No activity to show";
+                message: "Completed imports, tool runs, exports, and profile syncs are recorded here.";
+                action-label: "Open workspace";
+                action => { App.navigate(Screen.Workspace); }
+            }
+        }
+
+        for item in App.activity : Card {
+            pad: 14px;
+            gap: 8px;
+            HorizontalLayout {
+                spacing: 12px;
+                Rectangle {
+                    width: 38px;
+                    height: 38px;
+                    border-radius: 12px;
+                    background: item.status-key == "error" ? Theme.error-soft : item.status-key == "cancelled" ? Theme.warning-soft : item.status-key == "success" ? Theme.success-soft : Theme.accent-soft;
+                    Icon {
+                        x: 8px;
+                        y: 8px;
+                        icon-size: 22px;
+                        name: item.category-label == "Sync" ? "cloud" : item.category-label == "Account" ? "user" : item.category-label == "System" ? "settings" : "file";
+                        tint: item.status-key == "error" ? Theme.error : item.status-key == "cancelled" ? Theme.warning : item.status-key == "success" ? Theme.success : Theme.accent;
+                    }
+                }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    max-width: 10000px;
+                    spacing: 2px;
+                    Text {
+                        text: item.title;
+                        font-family: "Inter";
+                        font-size: 14px;
+                        font-weight: 600;
+                        color: Theme.text;
+                        wrap: word-wrap;
+                    }
+                    Text {
+                        text: item.detail;
+                        font-family: "Inter";
+                        font-size: 12.5px;
+                        color: Theme.text2;
+                        wrap: word-wrap;
+                        line-height-factor: 1.35;
+                    }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        padding-top: 4px;
+                        StatusPill {
+                            label: item.status-label;
+                            tone: item.status-key == "success" ? "success" : item.status-key == "error" ? "error" : item.status-key == "cancelled" ? "warning" : "accent";
+                        }
+                        Text {
+                            text: item.category-label + " · " + item.time-label;
+                            font-family: "Inter";
+                            font-size: 11px;
+                            color: Theme.text2;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+            }
+        }
+
+        HintText {
+            text: "Activity history is stored only on this device. Clearing history does not remove datasets or your profile.";
+        }
+
+        AppButton {
+            label: "Back to processing queue";
+            kind: "ghost";
+            clicked => { App.activity-open-queue(); }
+        }
+    }
+}

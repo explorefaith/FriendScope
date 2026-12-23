@@ -1,0 +1,1342 @@
+import { Theme } from "theme.slint";
+import { App } from "state.slint";
+import { Screen } from "types.slint";
+import { Icon } from "icons.slint";
+import { AppButton, Card, CodePreview, EmptyState, ErrorText, FieldLabel, HintText, MultilineField, OptionGrid, ProgressBar, ScreenHeading, ScrollPage, SectionLabel, Segmented, StatusPill, TextField, ToggleRow, ToolTile, TopBar } from "widgets.slint";
+
+export component SourceCard inherits Card {
+    in property <string> label: "Source dataset";
+    pad: 16px;
+    gap: 12px;
+    FieldLabel { text: root.label; }
+    HorizontalLayout {
+        spacing: 12px;
+        Rectangle {
+            width: 42px;
+            height: 42px;
+            border-radius: 13px;
+            background: Theme.accent-soft;
+            Icon {
+                x: 10px;
+                y: 10px;
+                icon-size: 22px;
+                name: "file";
+                tint: Theme.accent;
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            max-width: 10000px;
+            spacing: 2px;
+            Text {
+                text: App.tool-source-name;
+                font-family: "Inter";
+                font-size: 14.5px;
+                font-weight: 600;
+                color: Theme.text;
+                overflow: elide;
+            }
+            Text {
+                text: App.tool-source-meta;
+                font-family: "Inter";
+                font-size: 12px;
+                color: Theme.text2;
+                overflow: elide;
+            }
+        }
+    }
+    AppButton {
+        label: App.tool-source-empty ? "Choose dataset" : "Change dataset";
+        icon: "folder";
+        kind: "secondary";
+        compact: true;
+        clicked => { App.choose-source(); }
+    }
+}
+
+export component WorkspaceScreen inherits Rectangle {
+    background: Theme.bg;
+
+    TopBar {
+        title: "Tools";
+        show-action: true;
+        action-icon: "upload";
+        action => { App.workspace-import(); }
+    }
+
+    ScrollPage {
+        y: 52px;
+        height: parent.height - 52px;
+        bottom-pad: 28px;
+
+        ScreenHeading {
+            title: "Local workspace";
+            subtitle: "Your datasets stay on this device. Pick a tool or manage your files.";
+        }
+
+        Card {
+            pad: 16px;
+            gap: 12px;
+            HorizontalLayout {
+                spacing: 8px;
+                Icon {
+                    icon-size: 20px;
+                    name: "shield";
+                    tint: Theme.success;
+                }
+                Text {
+                    text: App.workspace-summary;
+                    font-family: "Inter";
+                    font-size: 13.5px;
+                    color: Theme.text;
+                    vertical-alignment: center;
+                    wrap: word-wrap;
+                    horizontal-stretch: 1;
+                    max-width: 10000px;
+                }
+            }
+            HorizontalLayout {
+                spacing: 10px;
+                AppButton {
+                    horizontal-stretch: 1;
+                    max-width: 10000px;
+                    label: "Import file";
+                    icon: "upload";
+                    kind: "primary";
+                    compact: true;
+                    clicked => { App.workspace-import(); }
+                }
+                AppButton {
+                    horizontal-stretch: 1;
+                    max-width: 10000px;
+                    label: "New from text";
+                    icon: "plus";
+                    kind: "secondary";
+                    compact: true;
+                    clicked => { App.workspace-new-text(); }
+                }
+            }
+        }
+
+        SectionLabel { text: "TOOLS"; }
+
+        GridLayout {
+            spacing: 10px;
+            ToolTile {
+                row: 0;
+                col: 0;
+                icon: "plus";
+                title: "File Creator";
+                subtitle: "Build files from text";
+                clicked => { App.navigate(Screen.FileCreator); }
+            }
+            ToolTile {
+                row: 0;
+                col: 1;
+                icon: "layers";
+                title: "Duplicate Cleaner";
+                subtitle: "Remove duplicate records";
+                clicked => { App.navigate(Screen.DuplicateCleaner); }
+            }
+            ToolTile {
+                row: 1;
+                col: 0;
+                icon: "filter";
+                title: "ID & Name Filter";
+                subtitle: "Match and separate records";
+                clicked => { App.navigate(Screen.IdNameFilter); }
+            }
+            ToolTile {
+                row: 1;
+                col: 1;
+                icon: "id-card";
+                title: "ID Separator";
+                subtitle: "Group records by ID";
+                clicked => { App.navigate(Screen.IdSeparator); }
+            }
+            ToolTile {
+                row: 2;
+                col: 0;
+                icon: "user";
+                title: "Name Separator";
+                subtitle: "Filter by provided names";
+                clicked => { App.navigate(Screen.NameSeparator); }
+            }
+            ToolTile {
+                row: 2;
+                col: 1;
+                icon: "split";
+                title: "File Divider";
+                subtitle: "Split into balanced files";
+                clicked => { App.navigate(Screen.FileDivider); }
+            }
+        }
+
+        SectionLabel { text: "DATASETS"; }
+
+        if App.datasets-empty : Card {
+            pad: 18px;
+            EmptyState {
+                icon: "folder";
+                title: "No datasets yet";
+                message: "Import a TXT, CSV, or JSON file or create a dataset from text to begin.";
+                action-label: "Import a file";
+                action => { App.workspace-import(); }
+            }
+        }
+
+        for item in App.datasets : Card {
+            pad: 14px;
+            gap: 10px;
+            HorizontalLayout {
+                spacing: 12px;
+                Rectangle {
+                    width: 42px;
+                    height: 42px;
+                    border-radius: 13px;
+                    background: Theme.accent-soft;
+                    Icon {
+                        x: 10px;
+                        y: 10px;
+                        icon-size: 22px;
+                        name: "file";
+                        tint: Theme.accent;
+                    }
+                }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    max-width: 10000px;
+                    spacing: 2px;
+                    Text {
+                        text: item.name;
+                        font-family: "Inter";
+                        font-size: 14.5px;
+                        font-weight: 600;
+                        color: Theme.text;
+                        overflow: elide;
+                    }
+                    Text {
+                        text: item.meta;
+                        font-family: "Inter";
+                        font-size: 12px;
+                        color: Theme.text2;
+                        overflow: elide;
+                    }
+                    Text {
+                        text: item.detail;
+                        font-family: "Inter";
+                        font-size: 11.5px;
+                        color: Theme.text2;
+                        overflow: elide;
+                    }
+                }
+                StatusPill {
+                    label: item.badge;
+                    tone: "accent";
+                }
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                AppButton {
+                    horizontal-stretch: 1;
+                    max-width: 10000px;
+                    label: "Preview";
+                    kind: "soft";
+                    compact: true;
+                    clicked => { App.dataset-preview(item.id); }
+                }
+                AppButton {
+                    horizontal-stretch: 1;
+                    max-width: 10000px;
+                    label: "Export";
+                    kind: "secondary";
+                    compact: true;
+                    clicked => { App.dataset-export(item.id); }
+                }
+                AppButton {
+                    horizontal-stretch: 1;
+                    max-width: 10000px;
+                    label: "Rename";
+                    kind: "secondary";
+                    compact: true;
+                    clicked => { App.dataset-rename(item.id); }
+                }
+                AppButton {
+                    horizontal-stretch: 1;
+                    max-width: 10000px;
+                    label: "Delete";
+                    kind: "danger";
+                    compact: true;
+                    clicked => { App.dataset-delete(item.id); }
+                }
+            }
+        }
+
+        HintText {
+            text: "Datasets are stored in private application storage. FriendScope never uploads them automatically.";
+        }
+    }
+}
+
+export component FileImportScreen inherits Rectangle {
+    background: Theme.bg;
+
+    TopBar {
+        title: "File Import";
+        show-back: true;
+        back => { App.go-back(); }
+    }
+
+    ScrollPage {
+        y: 52px;
+        height: parent.height - 52px;
+        bottom-pad: 32px;
+
+        ScreenHeading {
+            title: "Import a file";
+            subtitle: "Choose a TXT, CSV, or JSON file from device storage. FriendScope copies it into private app storage and validates every record.";
+        }
+
+        Card {
+            gap: 14px;
+            if App.import-success : HorizontalLayout {
+                spacing: 12px;
+                Rectangle {
+                    width: 44px;
+                    height: 44px;
+                    border-radius: 14px;
+                    background: Theme.success-soft;
+                    Icon {
+                        x: 10px;
+                        y: 10px;
+                        icon-size: 24px;
+                        name: "check-circle";
+                        tint: Theme.success;
+                    }
+                }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    max-width: 10000px;
+                    spacing: 2px;
+                    Text {
+                        text: "Import complete";
+                        font-family: "Inter";
+                        font-size: 15.5px;
+                        font-weight: 600;
+                        color: Theme.text;
+                    }
+                    Text {
+                        text: App.import-result-name;
+                        font-family: "Inter";
+                        font-size: 13px;
+                        color: Theme.text;
+                        overflow: elide;
+                    }
+                    Text {
+                        text: App.import-result-meta;
+                        font-family: "Inter";
+                        font-size: 12px;
+                        color: Theme.text2;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+            if App.import-busy : VerticalLayout {
+                spacing: 10px;
+                Text {
+                    text: App.import-status;
+                    font-family: "Inter";
+                    font-size: 14.5px;
+                    font-weight: 600;
+                    color: Theme.text;
+                    wrap: word-wrap;
+                }
+                ProgressBar { percent: App.import-progress; }
+                HintText {
+                    text: "Large files are streamed in chunks. You can cancel the import from the Activity tab.";
+                }
+            }
+            if !App.import-busy && !App.import-success : VerticalLayout {
+                spacing: 10px;
+                Text {
+                    text: "Select a file from device storage";
+                    font-family: "Inter";
+                    font-size: 15.5px;
+                    font-weight: 600;
+                    color: Theme.text;
+                }
+                HintText {
+                    text: "Supported formats: TXT, CSV, and JSON. The file must be valid UTF-8 text. Malformed files are rejected without being saved.";
+                }
+            }
+            if App.import-error != "" : ErrorText { text: App.import-error; }
+            if App.import-success : AppButton {
+                label: "Open in Workspace";
+                icon: "arrow-right";
+                kind: "primary";
+                clicked => { App.import-open-workspace(); }
+            }
+            AppButton {
+                label: App.import-busy ? "Importing…" : (App.import-success ? "Import another file" : "Choose file");
+                icon: "upload";
+                kind: App.import-success ? "secondary" : "primary";
+                enabled: !App.import-busy;
+                clicked => { App.import-pick(); }
+            }
+        }
+
+        SectionLabel { text: "HOW IMPORT WORKS"; }
+
+        Card {
+            pad: 16px;
+            gap: 12px;
+            VerticalLayout {
+                spacing: 2px;
+                Text {
+                    text: "1 · Streaming copy";
+                    font-family: "Inter";
+                    font-size: 13.5px;
+                    font-weight: 600;
+                    color: Theme.text;
+                }
+                HintText { text: "The selected file is copied into private app storage in small chunks."; }
+            }
+            VerticalLayout {
+                spacing: 2px;
+                Text {
+                    text: "2 · UTF-8 validation";
+                    font-family: "Inter";
+                    font-size: 13.5px;
+                    font-weight: 600;
+                    color: Theme.text;
+                }
+                HintText { text: "Invalid byte sequences are reported with their offset and nothing is saved."; }
+            }
+            VerticalLayout {
+                spacing: 2px;
+                Text {
+                    text: "3 · Record parsing";
+                    font-family: "Inter";
+                    font-size: 13.5px;
+                    font-weight: 600;
+                    color: Theme.text;
+                }
+                HintText { text: "TXT delimiters are detected automatically. CSV headers such as id,name are skipped."; }
+            }
+            VerticalLayout {
+                spacing: 2px;
+                Text {
+                    text: "4 · Workspace entry";
+                    font-family: "Inter";
+                    font-size: 13.5px;
+                    font-weight: 600;
+                    color: Theme.text;
+                }
+                HintText { text: "Record counts, format, and size are stored locally in SQLite."; }
+            }
+        }
+    }
+}
+
+export component FileExportScreen inherits Rectangle {
+    background: Theme.bg;
+
+    property <int> format-choice: -1;
+    property <int> selected-format: root.format-choice >= 0 ? root.format-choice : App.export-default-format;
+    property <string> file-name: "";
+
+    TopBar {
+        title: "File Export";
+        show-back: true;
+        back => { App.go-back(); }
+    }
+
+    ScrollPage {
+        y: 52px;
+        height: parent.height - 52px;
+        bottom-pad: 32px;
+
+        ScreenHeading {
+            title: "Export a dataset";
+            subtitle: "Save a dataset to a location you choose with the Android file picker.";
+        }
+
+        Card {
+            pad: 16px;
+            gap: 12px;
+            FieldLabel { text: "SOURCE DATASET"; }
+            HorizontalLayout {
+                spacing: 12px;
+                Rectangle {
+                    width: 42px;
+                    height: 42px;
+                    border-radius: 13px;
+                    background: Theme.accent-soft;
+                    Icon {
+                        x: 10px;
+                        y: 10px;
+                        icon-size: 22px;
+                        name: "file";
+                        tint: Theme.accent;
+                    }
+                }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    max-width: 10000px;
+                    spacing: 2px;
+                    Text {
+                        text: App.export-source-name;
+                        font-family: "Inter";
+                        font-size: 14.5px;
+                        font-weight: 600;
+                        color: Theme.text;
+                        overflow: elide;
+                    }
+                    Text {
+                        text: App.export-source-meta;
+                        font-family: "Inter";
+                        font-size: 12px;
+                        color: Theme.text2;
+                        overflow: elide;
+                    }
+                }
+            }
+            AppButton {
+                label: App.export-has-source ? "Change dataset" : "Choose dataset";
+                icon: "folder";
+                kind: "secondary";
+                compact: true;
+                clicked => { App.export-choose-source(); }
+            }
+        }
+
+        SectionLabel { text: "OUTPUT OPTIONS"; }
+
+        Card {
+            gap: 12px;
+            FieldLabel { text: "FORMAT"; }
+            Segmented {
+                options: ["TXT", "CSV", "JSON"];
+                selected: root.selected-format;
+                chosen(index) => { root.format-choice = index; }
+            }
+            FieldLabel { text: "FILE NAME"; }
+            TextField {
+                text <=> root.file-name;
+                placeholder: "dataset.txt";
+            }
+            HintText {
+                text: "The matching extension is added automatically when it is missing.";
+            }
+            if App.export-error != "" : ErrorText { text: App.export-error; }
+            AppButton {
+                label: "Save file…";
+                icon: "download";
+                enabled: App.export-has-source;
+                clicked => { App.export-start(root.file-name, root.selected-format); }
+            }
+        }
+
+        HintText {
+            text: "Android's file picker lets you choose the destination folder and file name. FriendScope never overwrites an existing document without the picker's confirmation.";
+        }
+    }
+}
+
+export component FileCreatorScreen inherits Rectangle {
+    background: Theme.bg;
+
+    property <string> input-text: "";
+    property <int> mode: 0;
+    property <int> delimiter: App.settings-default-delimiter;
+    property <int> format: App.settings-default-format;
+    property <string> file-name: "";
+    property <bool> previewed: false;
+    property <string> p-text: "";
+    property <int> p-mode: -1;
+    property <int> p-delimiter: -1;
+    property <int> p-format: -1;
+    property <string> p-name: "";
+    property <bool> preview-ready: root.previewed && root.p-mode == root.mode && root.p-delimiter == root.delimiter && root.p-format == root.format && root.p-name == root.file-name && root.p-text == root.input-text && App.creator-preview-visible && App.creator-error == "";
+
+    TopBar {
+        title: "File Creator";
+        show-back: true;
+        back => { App.go-back(); }
+    }
+
+    ScrollPage {
+        y: 52px;
+        height: parent.height - 52px;
+        bottom-pad: 32px;
+
+        ScreenHeading {
+            title: "Create a file";
+            subtitle: "Turn manual text or imported records into a clean TXT, CSV, or JSON file.";
+        }
+
+        Card {
+            gap: 12px;
+            FieldLabel { text: "ENTRY MODE"; }
+            Segmented {
+                options: ["Plain lines", "IDs only", "ID + Name"];
+                selected: root.mode;
+                chosen(index) => { root.mode = index; }
+            }
+            if root.mode == 2 : FieldLabel { text: "DELIMITER"; }
+            if root.mode == 2 : Segmented {
+                options: ["Comma", "Tab", "Pipe", "Semicolon"];
+                selected: root.delimiter;
+                chosen(index) => { root.delimiter = index; }
+            }
+            FieldLabel { text: "CONTENT"; }
+            MultilineField {
+                field-height: 170px;
+                text <=> root.input-text;
+                placeholder: root.mode == 0 ? "One entry per line…" : (root.mode == 1 ? "One ID per line, for example 104578923" : "ID and name separated by the chosen delimiter…");
+            }
+            if root.mode == 1 : HintText {
+                text: "Each line must be a valid ID. IDs may contain letters, numbers, and . _ - @ + up to 128 characters.";
+            }
+            if root.mode == 2 : HintText {
+                text: "Each line needs an ID, the chosen delimiter, and a name. Names cannot contain the delimiter.";
+            }
+            FieldLabel { text: "OUTPUT FORMAT"; }
+            Segmented {
+                options: ["TXT", "CSV", "JSON"];
+                selected: root.format;
+                chosen(index) => { root.format = index; }
+            }
+            FieldLabel { text: "FILE NAME"; }
+            TextField {
+                text <=> root.file-name;
+                placeholder: "friends.txt";
+            }
+            HintText {
+                text: "Used for the saved file and workspace dataset. A default name is used when left blank.";
+            }
+            AppButton {
+                label: "Preview";
+                icon: "search";
+                kind: "secondary";
+                clicked => {
+                    root.previewed = true;
+                    root.p-text = root.input-text;
+                    root.p-mode = root.mode;
+                    root.p-delimiter = root.delimiter;
+                    root.p-format = root.format;
+                    root.p-name = root.file-name;
+                    App.creator-preview(root.input-text, root.mode, root.delimiter, root.format, root.file-name);
+                }
+            }
+            if App.creator-error != "" : ErrorText { text: App.creator-error; }
+            if App.creator-preview-visible : VerticalLayout {
+                spacing: 6px;
+                FieldLabel { text: "PREVIEW"; }
+                CodePreview {
+                    text: App.creator-preview-text;
+                    preview-height: 150px;
+                }
+                Text {
+                    text: App.creator-preview-meta;
+                    font-family: "Inter";
+                    font-size: 12px;
+                    color: Theme.text2;
+                }
+            }
+            AppButton {
+                label: "Add to Workspace";
+                icon: "plus";
+                enabled: root.preview-ready;
+                clicked => { App.creator-save-workspace(root.input-text, root.mode, root.delimiter, root.format, root.file-name); }
+            }
+            AppButton {
+                label: "Save file…";
+                icon: "download";
+                kind: "secondary";
+                enabled: root.preview-ready;
+                clicked => { App.creator-save-file(root.input-text, root.mode, root.delimiter, root.format, root.file-name); }
+            }
+            if !root.preview-ready : HintText {
+                text: "Preview your current input before saving. Editing any option refreshes this check.";
+            }
+        }
+    }
+}
+
+export component DuplicateCleanerScreen inherits Rectangle {
+    background: Theme.bg;
+
+    property <bool> trim: App.setting-trim-default;
+    property <bool> remove-empty: App.setting-remove-empty-default;
+    property <bool> sort: false;
+    property <bool> previewed: false;
+    property <string> p-source: "";
+    property <bool> p-trim: true;
+    property <bool> p-remove-empty: false;
+    property <bool> p-sort: false;
+    property <bool> preview-fresh: root.previewed && root.p-source == App.tool-source-id && root.p-trim == root.trim && root.p-remove-empty == root.remove-empty && root.p-sort == root.sort && App.cleaner-preview-visible && App.cleaner-error == "";
+
+    TopBar {
+        title: "Duplicate Cleaner";
+        show-back: true;
+        back => { App.go-back(); }
+    }
+
+    ScrollPage {
+        y: 52px;
+        height: parent.height - 52px;
+        bottom-pad: 32px;
+
+        ScreenHeading {
+            title: "Remove duplicate records";
+            subtitle: "Clean a dataset while keeping the original file intact until you confirm an overwrite.";
+        }
+
+        SourceCard { label: "SOURCE DATASET"; }
+
+        Card {
+            pad: 16px;
+            gap: 0px;
+            ToggleRow {
+                title: "Trim surrounding whitespace";
+                subtitle: "Remove spaces before and after each field";
+                checked: root.trim;
+                toggled => { root.trim = !root.trim; }
+            }
+            Rectangle {
+                height: 1px;
+                background: Theme.separator;
+            }
+            ToggleRow {
+                title: "Remove empty lines";
+                subtitle: "Drop blank records from the cleaned result";
+                checked: root.remove-empty;
+                toggled => { root.remove-empty = !root.remove-empty; }
+            }
+            Rectangle {
+                height: 1px;
+                background: Theme.separator;
+            }
+            ToggleRow {
+                title: "Sort alphabetically";
+                subtitle: "Original order is preserved when this is off";
+                checked: root.sort;
+                toggled => { root.sort = !root.sort; }
+            }
+        }
+
+        AppButton {
+            label: "Preview changes";
+            icon: "search";
+            kind: "secondary";
+            enabled: !App.tool-source-empty;
+            clicked => {
+                root.previewed = true;
+                root.p-source = App.tool-source-id;
+                root.p-trim = root.trim;
+                root.p-remove-empty = root.remove-empty;
+                root.p-sort = root.sort;
+                App.cleaner-preview(root.trim, root.remove-empty, root.sort);
+            }
+        }
+
+        if App.cleaner-error != "" : ErrorText { text: App.cleaner-error; }
+
+        if root.preview-fresh : Card {
+            gap: 10px;
+            Text {
+                text: App.cleaner-stats;
+                font-family: "Inter";
+                font-size: 15px;
+                font-weight: 600;
+                color: Theme.text;
+                wrap: word-wrap;
+            }
+            CodePreview {
+                text: App.cleaner-preview-text;
+                preview-height: 140px;
+            }
+            HintText {
+                text: "Preview shows the first cleaned records in their output order.";
+            }
+        }
+
+        AppButton {
+            label: "Save cleaned file…";
+            icon: "download";
+            enabled: root.preview-fresh && !App.tool-source-empty;
+            clicked => { App.cleaner-export(root.trim, root.remove-empty, root.sort); }
+        }
+        AppButton {
+            label: "Overwrite source dataset";
+            icon: "warning";
+            kind: "secondary";
+            enabled: root.preview-fresh && !App.tool-source-empty;
+            clicked => { App.cleaner-overwrite(root.trim, root.remove-empty, root.sort); }
+        }
+        HintText {
+            text: "Overwriting replaces the workspace dataset atomically after confirmation. Imported external files are never modified.";
+        }
+    }
+}
+
+export component IdNameFilterScreen inherits Rectangle {
+    background: Theme.bg;
+
+    property <string> keywords: "";
+    property <int> mode: 0;
+    property <bool> include: true;
+    property <bool> ran: false;
+    property <string> p-source: "";
+    property <int> p-mode: -1;
+    property <bool> p-include: true;
+    property <string> p-keywords: "";
+    property <bool> filter-fresh: root.ran && root.p-source == App.tool-source-id && root.p-mode == root.mode && root.p-include == root.include && root.p-keywords == root.keywords && App.filter-ran;
+
+    TopBar {
+        title: "ID & Name Filter";
+        show-back: true;
+        back => { App.go-back(); }
+    }
+
+    ScrollPage {
+        y: 52px;
+        height: parent.height - 52px;
+        bottom-pad: 32px;
+
+        ScreenHeading {
+            title: "Filter records";
+            subtitle: "Match records by ID or name, then export or copy the matching and non-matching results separately.";
+        }
+
+        SourceCard { label: "SOURCE DATASET"; }
+
+        Card {
+            gap: 12px;
+            FieldLabel { text: "MATCH FIELD"; }
+            OptionGrid {
+                options: ["Exact ID", "Partial ID", "Exact name", "Name, any case"];
+                selected: root.mode;
+                chosen(index) => { root.mode = index; }
+            }
+            FieldLabel { text: "ACTION"; }
+            Segmented {
+                options: ["Keep matches", "Exclude matches"];
+                selected: root.include ? 0 : 1;
+                chosen(index) => { root.include = index == 0; }
+            }
+            HintText {
+                text: root.mode == 0 ? "Keeps records whose ID exactly equals one of the keywords."
+                    : root.mode == 1 ? "Keeps records whose ID contains any keyword as a substring."
+                    : root.mode == 2 ? "Keeps records whose name exactly equals any keyword, respecting capitalization."
+                    : "Keeps records whose name matches any keyword, ignoring capitalization and surrounding spaces.";
+            }
+        }
+
+        Card {
+            gap: 10px;
+            FieldLabel { text: "KEYWORDS"; }
+            MultilineField {
+                field-height: 110px;
+                text <=> root.keywords;
+                placeholder: root.mode < 2 ? "One ID per line…" : "One name per line…";
+            }
+            HintText {
+                text: "Enter one keyword per line. A record is a match when any keyword matches it.";
+            }
+        }
+
+        AppButton {
+            label: "Preview results";
+            icon: "search";
+            kind: "secondary";
+            enabled: !App.tool-source-empty;
+            clicked => {
+                root.ran = true;
+                root.p-source = App.tool-source-id;
+                root.p-mode = root.mode;
+                root.p-include = root.include;
+                root.p-keywords = root.keywords;
+                App.filter-run(root.mode, root.include, root.keywords);
+            }
+        }
+
+        if App.filter-error != "" : ErrorText { text: App.filter-error; }
+
+        if root.filter-fresh : VerticalLayout {
+            spacing: 14px;
+            HorizontalLayout {
+                spacing: 10px;
+                Card {
+                    horizontal-stretch: 1;
+                    max-width: 10000px;
+                    pad: 14px;
+                    gap: 2px;
+                    Text {
+                        text: App.filter-matched-count;
+                        font-family: "Inter";
+                        font-size: 24px;
+                        font-weight: 700;
+                        color: Theme.success;
+                    }
+                    Text {
+                        text: "Included records";
+                        font-family: "Inter";
+                        font-size: 12px;
+                        color: Theme.text2;
+                    }
+                }
+                Card {
+                    horizontal-stretch: 1;
+                    max-width: 10000px;
+                    pad: 14px;
+                    gap: 2px;
+                    Text {
+                        text: App.filter-unmatched-count;
+                        font-family: "Inter";
+                        font-size: 24px;
+                        font-weight: 700;
+                        color: Theme.text2;
+                    }
+                    Text {
+                        text: "Excluded records";
+                        font-family: "Inter";
+                        font-size: 12px;
+                        color: Theme.text2;
+                    }
+                }
+            }
+            Card {
+                gap: 8px;
+                FieldLabel { text: "INCLUDED PREVIEW"; }
+                if App.filter-has-matched : CodePreview {
+                    text: App.filter-preview-matched;
+                    preview-height: 110px;
+                }
+                if !App.filter-has-matched : HintText { text: "No records are included with these keywords."; }
+            }
+            Card {
+                gap: 8px;
+                FieldLabel { text: "EXCLUDED PREVIEW"; }
+                if App.filter-has-unmatched : CodePreview {
+                    text: App.filter-preview-unmatched;
+                    preview-height: 110px;
+                }
+                if !App.filter-has-unmatched : HintText { text: "No records are excluded with these keywords."; }
+            }
+            AppButton {
+                label: "Export included";
+                icon: "download";
+                clicked => { App.filter-export(0); }
+            }
+            AppButton {
+                label: "Export excluded";
+                icon: "download";
+                kind: "secondary";
+                clicked => { App.filter-export(1); }
+            }
+            HorizontalLayout {
+                spacing: 10px;
+                AppButton {
+                    horizontal-stretch: 1;
+                    max-width: 10000px;
+                    label: "Copy included";
+                    icon: "copy";
+                    kind: "secondary";
+                    compact: true;
+                    enabled: App.filter-has-matched;
+                    clicked => { App.filter-copy(0); }
+                }
+                AppButton {
+                    horizontal-stretch: 1;
+                    max-width: 10000px;
+                    label: "Copy excluded";
+                    icon: "copy";
+                    kind: "secondary";
+                    compact: true;
+                    enabled: App.filter-has-unmatched;
+                    clicked => { App.filter-copy(1); }
+                }
+            }
+            HintText {
+                text: "Copies are limited to the first 5,000 records and report the exact count. Exports stream the full result.";
+            }
+        }
+    }
+}
+
+export component IdSeparatorScreen inherits Rectangle {
+    background: Theme.bg;
+
+    property <string> ids: "";
+    property <int> format: App.settings-default-format;
+    property <bool> previewed: false;
+    property <string> p-source: "";
+    property <string> p-ids: "";
+    property <int> p-format: -1;
+    property <bool> preview-fresh: root.previewed && root.p-source == App.tool-source-id && root.p-ids == root.ids && root.p-format == root.format && App.idsep-preview-visible && App.idsep-error == "";
+
+    TopBar {
+        title: "ID Separator";
+        show-back: true;
+        back => { App.go-back(); }
+    }
+
+    ScrollPage {
+        y: 52px;
+        height: parent.height - 52px;
+        bottom-pad: 32px;
+
+        ScreenHeading {
+            title: "Separate records by ID";
+            subtitle: "Group records into separate files for each ID you provide, with an unmatched file for everything else.";
+        }
+
+        SourceCard { label: "SOURCE DATASET"; }
+
+        Card {
+            gap: 10px;
+            FieldLabel { text: "IDS TO SEPARATE"; }
+            MultilineField {
+                field-height: 120px;
+                text <=> root.ids;
+                placeholder: "One ID per line…";
+            }
+            HintText {
+                text: "Up to 100 IDs. Exact ID matches are written to their own files; records that match no ID go to an unmatched file.";
+            }
+        }
+
+        Card {
+            gap: 10px;
+            FieldLabel { text: "OUTPUT FORMAT"; }
+            Segmented {
+                options: ["TXT", "CSV", "JSON"];
+                selected: root.format;
+                chosen(index) => { root.format = index; }
+            }
+        }
+
+        AppButton {
+            label: "Preview groups";
+            icon: "search";
+            kind: "secondary";
+            enabled: !App.tool-source-empty;
+            clicked => {
+                root.previewed = true;
+                root.p-source = App.tool-source-id;
+                root.p-ids = root.ids;
+                root.p-format = root.format;
+                App.idsep-preview(root.ids, root.format);
+            }
+        }
+
+        if App.idsep-error != "" : ErrorText { text: App.idsep-error; }
+
+        if root.preview-fresh : Card {
+            gap: 10px;
+            Text {
+                text: App.idsep-summary;
+                font-family: "Inter";
+                font-size: 15px;
+                font-weight: 600;
+                color: Theme.text;
+                wrap: word-wrap;
+            }
+            for group in App.idsep-groups : Rectangle {
+                height: 38px;
+                Rectangle {
+                    height: 1px;
+                    y: 0;
+                    background: Theme.separator;
+                }
+                Text {
+                    x: 0;
+                    y: 0;
+                    height: parent.height;
+                    width: parent.width - 110px;
+                    vertical-alignment: center;
+                    text: group.name;
+                    font-family: "Inter";
+                    font-size: 13.5px;
+                    font-weight: 500;
+                    color: Theme.text;
+                    overflow: elide;
+                }
+                Text {
+                    x: parent.width - 110px;
+                    y: 0;
+                    width: 110px;
+                    height: parent.height;
+                    vertical-alignment: center;
+                    horizontal-alignment: right;
+                    text: group.detail;
+                    font-family: "Inter";
+                    font-size: 12.5px;
+                    color: Theme.text2;
+                }
+            }
+        }
+
+        AppButton {
+            label: "Choose folder & save";
+            icon: "folder";
+            enabled: root.preview-fresh && !App.tool-source-empty;
+            clicked => { App.idsep-apply(root.ids, root.format); }
+        }
+        HintText {
+            text: "You will pick a destination folder. FriendScope asks before replacing files with the same name. The source dataset is never modified.";
+        }
+    }
+}
+
+export component NameSeparatorScreen inherits Rectangle {
+    background: Theme.bg;
+
+    property <string> names: "";
+    property <int> format: App.settings-default-format;
+    property <bool> previewed: false;
+    property <string> p-source: "";
+    property <string> p-names: "";
+    property <int> p-format: -1;
+    property <bool> preview-fresh: root.previewed && root.p-source == App.tool-source-id && root.p-names == root.names && root.p-format == root.format && App.namesep-preview-visible && App.namesep-error == "";
+
+    TopBar {
+        title: "Name Separator";
+        show-back: true;
+        back => { App.go-back(); }
+    }
+
+    ScrollPage {
+        y: 52px;
+        height: parent.height - 52px;
+        bottom-pad: 32px;
+
+        ScreenHeading {
+            title: "Separate records by name";
+            subtitle: "Filter records using one or more names. Matching, non-matching, and records without a name are counted separately.";
+        }
+
+        SourceCard { label: "SOURCE DATASET"; }
+
+        Card {
+            gap: 10px;
+            FieldLabel { text: "NAMES TO MATCH"; }
+            MultilineField {
+                field-height: 120px;
+                text <=> root.names;
+                placeholder: "One name per line…";
+            }
+            HintText {
+                text: "Matching ignores capitalization and surrounding whitespace. Records without a name field are preserved in the unmatched file and reported as missing a name.";
+            }
+        }
+
+        Card {
+            gap: 10px;
+            FieldLabel { text: "OUTPUT FORMAT"; }
+            Segmented {
+                options: ["TXT", "CSV", "JSON"];
+                selected: root.format;
+                chosen(index) => { root.format = index; }
+            }
+        }
+
+        AppButton {
+            label: "Preview results";
+            icon: "search";
+            kind: "secondary";
+            enabled: !App.tool-source-empty;
+            clicked => {
+                root.previewed = true;
+                root.p-source = App.tool-source-id;
+                root.p-names = root.names;
+                root.p-format = root.format;
+                App.namesep-preview(root.names, root.format);
+            }
+        }
+
+        if App.namesep-error != "" : ErrorText { text: App.namesep-error; }
+
+        if root.preview-fresh : Card {
+            gap: 10px;
+            Text {
+                text: App.namesep-summary;
+                font-family: "Inter";
+                font-size: 15px;
+                font-weight: 600;
+                color: Theme.text;
+                wrap: word-wrap;
+            }
+            for group in App.namesep-groups : Rectangle {
+                height: 38px;
+                Rectangle {
+                    height: 1px;
+                    y: 0;
+                    background: Theme.separator;
+                }
+                Text {
+                    x: 0;
+                    y: 0;
+                    height: parent.height;
+                    width: parent.width - 110px;
+                    vertical-alignment: center;
+                    text: group.name;
+                    font-family: "Inter";
+                    font-size: 13.5px;
+                    font-weight: 500;
+                    color: Theme.text;
+                    overflow: elide;
+                }
+                Text {
+                    x: parent.width - 110px;
+                    y: 0;
+                    width: 110px;
+                    height: parent.height;
+                    vertical-alignment: center;
+                    horizontal-alignment: right;
+                    text: group.detail;
+                    font-family: "Inter";
+                    font-size: 12.5px;
+                    color: Theme.text2;
+                }
+            }
+        }
+
+        AppButton {
+            label: "Choose folder & save";
+            icon: "folder";
+            enabled: root.preview-fresh && !App.tool-source-empty;
+            clicked => { App.namesep-apply(root.names, root.format); }
+        }
+        HintText {
+            text: "You will pick a destination folder. FriendScope asks before replacing files with the same name. The source dataset is never modified.";
+        }
+    }
+}
+
+export component FileDividerScreen inherits Rectangle {
+    background: Theme.bg;
+
+    property <string> parts-text: "";
+    property <int> format: App.settings-default-format;
+    property <bool> previewed: false;
+    property <string> p-source: "";
+    property <string> p-parts: "";
+    property <int> p-format: -1;
+    property <bool> preview-fresh: root.previewed && root.p-source == App.tool-source-id && root.p-parts == root.parts-text && root.p-format == root.format && App.divider-preview-visible && App.divider-error == "";
+
+    TopBar {
+        title: "File Divider";
+        show-back: true;
+        back => { App.go-back(); }
+    }
+
+    ScrollPage {
+        y: 52px;
+        height: parent.height - 52px;
+        bottom-pad: 32px;
+
+        ScreenHeading {
+            title: "Divide a file into balanced parts";
+            subtitle: "Split a dataset into a chosen number of files. Remainder records are distributed evenly and original order is preserved.";
+        }
+
+        SourceCard { label: "SOURCE DATASET"; }
+
+        Card {
+            gap: 12px;
+            FieldLabel { text: "NUMBER OF FILES"; }
+            TextField {
+                numeric: true;
+                text <=> root.parts-text;
+                placeholder: "4";
+            }
+            HintText {
+                text: "Choose between 2 and 50 files. Each part receives the same number of records, plus one extra for the first parts when needed.";
+            }
+        }
+
+        Card {
+            gap: 10px;
+            FieldLabel { text: "OUTPUT FORMAT"; }
+            Segmented {
+                options: ["TXT", "CSV", "JSON"];
+                selected: root.format;
+                chosen(index) => { root.format = index; }
+            }
+        }
+
+        AppButton {
+            label: "Preview split";
+            icon: "search";
+            kind: "secondary";
+            enabled: !App.tool-source-empty;
+            clicked => {
+                root.previewed = true;
+                root.p-source = App.tool-source-id;
+                root.p-parts = root.parts-text;
+                root.p-format = root.format;
+                App.divider-preview(root.parts-text, root.format);
+            }
+        }
+
+        if App.divider-error != "" : ErrorText { text: App.divider-error; }
+
+        if root.preview-fresh : Card {
+            gap: 10px;
+            Text {
+                text: App.divider-summary;
+                font-family: "Inter";
+                font-size: 15px;
+                font-weight: 600;
+                color: Theme.text;
+                wrap: word-wrap;
+            }
+            for part in App.divider-parts : Rectangle {
+                height: 38px;
+                Rectangle {
+                    height: 1px;
+                    y: 0;
+                    background: Theme.separator;
+                }
+                Text {
+                    x: 0;
+                    y: 0;
+                    height: parent.height;
+                    width: parent.width - 110px;
+                    vertical-alignment: center;
+                    text: part.name;
+                    font-family: "Inter";
+                    font-size: 13.5px;
+                    font-weight: 500;
+                    color: Theme.text;
+                    overflow: elide;
+                }
+                Text {
+                    x: parent.width - 110px;
+                    y: 0;
+                    width: 110px;
+                    height: parent.height;
+                    vertical-alignment: center;
+                    horizontal-alignment: right;
+                    text: part.count-label;
+                    font-family: "Inter";
+                    font-size: 12.5px;
+                    color: Theme.text2;
+                }
+            }
+        }
+
+        AppButton {
+            label: "Choose folder & save";
+            icon: "folder";
+            enabled: root.preview-fresh && !App.tool-source-empty;
+            clicked => { App.divider-apply(root.parts-text, root.format); }
+        }
+        HintText {
+            text: "You will pick a destination folder. FriendScope asks before replacing files with the same name. Large files are streamed without loading the full dataset into memory.";
+        }
+    }
+}

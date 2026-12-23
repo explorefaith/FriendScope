@@ -1,0 +1,13 @@
+[package]
+name = "friendscope_network"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+friendscope_core = { workspace = true }
+reqwest = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }

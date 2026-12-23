@@ -1,0 +1,837 @@
+import { Theme } from "theme.slint";
+import { Icon } from "icons.slint";
+
+export component TopBar inherits Rectangle {
+    in property <string> title;
+    in property <bool> show-back: false;
+    in property <bool> show-action: false;
+    in property <string> action-icon: "plus";
+    callback back();
+    callback action();
+
+    x: 0;
+    y: 0;
+    height: 52px;
+    background: transparent;
+
+    if root.show-back : Rectangle {
+        x: 10px;
+        y: 4px;
+        width: 44px;
+        height: 44px;
+        border-radius: 22px;
+        background: back-touch.pressed ? Theme.input : transparent;
+        animate background { duration: Theme.fast; }
+        Icon {
+            x: 11px;
+            y: 11px;
+            icon-size: 22px;
+            name: "arrow-left";
+            tint: Theme.text;
+        }
+        back-touch := TouchArea {
+            clicked => { root.back(); }
+        }
+    }
+
+    Text {
+        x: root.show-back ? 58px : 22px;
+        y: 0;
+        height: 52px;
+        width: root.show-action ? parent.width - 120px : parent.width - (root.show-back ? 70px : 44px);
+        vertical-alignment: center;
+        text: root.title;
+        font-family: "Inter";
+        font-size: 17px;
+        font-weight: 600;
+        color: Theme.text;
+        overflow: elide;
+    }
+
+    if root.show-action : Rectangle {
+        x: parent.width - 54px;
+        y: 4px;
+        width: 44px;
+        height: 44px;
+        border-radius: 22px;
+        background: action-touch.pressed ? Theme.input : transparent;
+        animate background { duration: Theme.fast; }
+        Icon {
+            x: 11px;
+            y: 11px;
+            icon-size: 22px;
+            name: root.action-icon;
+            tint: Theme.accent;
+        }
+        action-touch := TouchArea {
+            clicked => { root.action(); }
+        }
+    }
+}
+
+export component ScreenHeading inherits VerticalLayout {
+    in property <string> title;
+    in property <string> subtitle: "";
+    spacing: 6px;
+    Text {
+        text: root.title;
+        font-family: "Inter";
+        font-size: 30px;
+        font-weight: 700;
+        color: Theme.text;
+        wrap: word-wrap;
+    }
+    if root.subtitle != "" : Text {
+        text: root.subtitle;
+        font-family: "Inter";
+        font-size: 14px;
+        color: Theme.text2;
+        wrap: word-wrap;
+        line-height-factor: 1.35;
+    }
+}
+
+export component Card inherits Rectangle {
+    in property <length> pad: 18px;
+    in property <length> gap: 10px;
+    max-width: 10000px;
+    border-radius: 20px;
+    background: Theme.surface;
+    drop-shadow-blur: 18px;
+    drop-shadow-color: Theme.shadow;
+    drop-shadow-offset-y: 4px;
+    VerticalLayout {
+        padding: root.pad;
+        spacing: root.gap;
+        @children
+    }
+}
+
+export component TapCard inherits Rectangle {
+    in property <length> pad: 16px;
+    in property <length> gap: 8px;
+    in property <bool> enabled: true;
+    callback clicked();
+    border-radius: 20px;
+    background: Theme.surface;
+    drop-shadow-blur: 16px;
+    drop-shadow-color: Theme.shadow;
+    drop-shadow-offset-y: 4px;
+    opacity: root.enabled ? (touch.pressed ? 0.86 : 1) : 0.55;
+    animate opacity { duration: Theme.fast; }
+    VerticalLayout {
+        padding: root.pad;
+        spacing: root.gap;
+        @children
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component AppButton inherits Rectangle {
+    max-width: 10000px;
+    in property <string> label;
+    in property <string> icon: "";
+    in property <string> kind: "primary";
+    in property <bool> enabled: true;
+    in property <bool> compact: false;
+    callback clicked();
+
+    height: root.compact ? 42px : 50px;
+    border-radius: 15px;
+    background: !root.enabled ? Theme.input
+        : root.kind == "danger" ? Theme.error
+        : root.kind == "secondary" ? Theme.input
+        : root.kind == "ghost" ? transparent
+        : root.kind == "soft" ? Theme.accent-soft
+        : Theme.accent;
+    border-width: root.kind == "secondary" ? 1px : 0px;
+    border-color: Theme.separator;
+    opacity: root.enabled ? (touch.pressed ? 0.82 : 1) : 0.55;
+    animate opacity { duration: Theme.fast; }
+    animate background { duration: Theme.fast; }
+
+    property <color> label-color: !root.enabled ? Theme.text2
+        : root.kind == "danger" ? #FFFFFF
+        : root.kind == "secondary" ? Theme.text
+        : root.kind == "ghost" ? Theme.accent
+        : root.kind == "soft" ? Theme.accent
+        : #FFFFFF;
+
+    HorizontalLayout {
+        alignment: center;
+        cross-axis-alignment: center;
+        spacing: 8px;
+        padding-left: 8px;
+        padding-right: 8px;
+        if root.icon != "" : Icon {
+            icon-size: 19px;
+            name: root.icon;
+            tint: root.label-color;
+        }
+        Text {
+            text: root.label;
+            font-family: "Inter";
+            font-size: root.compact ? 14px : 15px;
+            font-weight: 600;
+            color: root.label-color;
+            vertical-alignment: center;
+            horizontal-alignment: center;
+            vertical-stretch: 0;
+            overflow: elide;
+        }
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component TextField inherits Rectangle {
+    in-out property <string> text <=> input.text;
+    in property <string> placeholder: "";
+    in property <bool> numeric: false;
+    in property <string> prefix: "";
+    in property <bool> enabled: true;
+    callback edited();
+    callback submitted();
+
+    height: 50px;
+    border-radius: 14px;
+    background: Theme.input;
+    border-width: 1px;
+    border-color: input.has-focus ? Theme.accent : transparent;
+    animate border-color { duration: Theme.fast; }
+
+    if root.prefix != "" : Text {
+        x: 14px;
+        y: 0;
+        height: parent.height;
+        vertical-alignment: center;
+        text: root.prefix;
+        font-family: "Inter";
+        font-size: 14px;
+        color: Theme.text2;
+    }
+
+    if input.text == "" && root.placeholder != "" : Text {
+        x: root.prefix != "" ? 44px : 14px;
+        y: 0;
+        width: parent.width - (root.prefix != "" ? 58px : 28px);
+        height: parent.height;
+        vertical-alignment: center;
+        text: root.placeholder;
+        font-family: "Inter";
+        font-size: 15px;
+        color: Theme.text2;
+        opacity: 0.85;
+        overflow: elide;
+    }
+
+    input := TextInput {
+        x: root.prefix != "" ? 44px : 14px;
+        y: 0;
+        width: parent.width - (root.prefix != "" ? 58px : 28px);
+        height: parent.height;
+        vertical-alignment: center;
+        font-family: "Inter";
+        font-size: 15px;
+        color: Theme.text;
+        selection-background-color: Theme.accent.with-alpha(0.28);
+        selection-foreground-color: Theme.text;
+        input-type: root.numeric ? InputType.number : InputType.text;
+        enabled: root.enabled;
+        edited => { root.edited(); }
+        accepted => { root.submitted(); }
+    }
+}
+
+export component MultilineField inherits Rectangle {
+    in-out property <string> text <=> input.text;
+    in property <string> placeholder: "";
+    in property <length> field-height: 140px;
+    in property <bool> enabled: true;
+    callback edited();
+
+    height: root.field-height;
+    border-radius: 16px;
+    background: Theme.input;
+    border-width: 1px;
+    border-color: input.has-focus ? Theme.accent : transparent;
+    animate border-color { duration: Theme.fast; }
+    clip: true;
+
+    if input.text == "" && root.placeholder != "" : Text {
+        x: 14px;
+        y: 13px;
+        width: parent.width - 28px;
+        text: root.placeholder;
+        font-family: "Inter";
+        font-size: 14px;
+        color: Theme.text2;
+        wrap: word-wrap;
+        line-height-factor: 1.35;
+        opacity: 0.85;
+    }
+
+    flick := Flickable {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
+        content-width: self.width;
+        content-height: max(self.height, input.height + 20px);
+
+        input := TextInput {
+            x: 14px;
+            y: 10px;
+            width: flick.width - 28px;
+            height: max(flick.height - 20px, self.preferred-height);
+            single-line: false;
+            wrap: word-wrap;
+            font-family: "Inter";
+            font-size: 14px;
+            line-height-factor: 1.35;
+            color: Theme.text;
+            selection-background-color: Theme.accent.with-alpha(0.28);
+            selection-foreground-color: Theme.text;
+            enabled: root.enabled;
+            edited => { root.edited(); }
+            cursor-position-changed(pos) => {
+                if (pos.y + input.y - flick.content-y < 12px) {
+                    flick.content-y = min(0px, -(pos.y + input.y - 12px));
+                }
+                if (pos.y + input.y + 28px - flick.content-y > flick.height) {
+                    flick.content-y = max(min(0px, flick.height - flick.content-height), -(pos.y + input.y + 28px - flick.height));
+                }
+            }
+        }
+    }
+}
+
+export component Toggle inherits Rectangle {
+    in property <bool> checked: false;
+    in property <bool> enabled: true;
+    callback toggled();
+
+    width: 46px;
+    height: 28px;
+    border-radius: 14px;
+    background: !root.enabled ? Theme.track : root.checked ? Theme.accent : Theme.track;
+    animate background { duration: Theme.fast; }
+
+    Rectangle {
+        width: 24px;
+        height: 24px;
+        border-radius: 12px;
+        y: 2px;
+        x: root.checked ? 20px : 2px;
+        background: #FFFFFF;
+        drop-shadow-blur: 4px;
+        drop-shadow-color: rgba(0, 0, 0, 0.2);
+        drop-shadow-offset-y: 1px;
+        animate x { duration: Theme.fast; easing: ease-out; }
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        clicked => { root.toggled(); }
+    }
+}
+
+export component Segmented inherits Rectangle {
+    in property <[string]> options;
+    in property <int> selected: 0;
+    in property <bool> enabled: true;
+    callback chosen(int);
+
+    height: 42px;
+    border-radius: 13px;
+    background: Theme.input;
+
+    HorizontalLayout {
+        padding: 3px;
+        spacing: 3px;
+        for option[index] in root.options : Rectangle {
+            horizontal-stretch: 1;
+            max-width: 10000px;
+            border-radius: 10px;
+            background: root.selected == index ? Theme.surface : transparent;
+            drop-shadow-blur: root.selected == index ? 5px : 0px;
+            drop-shadow-color: Theme.shadow;
+            drop-shadow-offset-y: root.selected == index ? 1px : 0px;
+            animate background { duration: Theme.fast; }
+            Text {
+                text: option;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                font-family: "Inter";
+                font-size: 13px;
+                font-weight: root.selected == index ? 600 : 500;
+                color: root.selected == index ? Theme.text : Theme.text2;
+                overflow: elide;
+            }
+            TouchArea {
+                enabled: root.enabled;
+                clicked => { root.chosen(index); }
+            }
+        }
+    }
+}
+
+export component OptionGrid inherits GridLayout {
+    in property <[string]> options;
+    in property <int> selected: 0;
+    callback chosen(int);
+
+    spacing: 8px;
+    for option[index] in root.options : Rectangle {
+        row: Math.floor(index / 2);
+        col: Math.mod(index, 2);
+        height: 44px;
+        border-radius: 12px;
+        background: root.selected == index ? Theme.accent-soft : Theme.input;
+        border-width: 1px;
+        border-color: root.selected == index ? Theme.accent : transparent;
+        animate background { duration: Theme.fast; }
+        Text {
+            text: option;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            font-family: "Inter";
+            font-size: 13px;
+            font-weight: root.selected == index ? 600 : 500;
+            color: root.selected == index ? Theme.accent : Theme.text;
+            overflow: elide;
+        }
+        TouchArea {
+            clicked => { root.chosen(index); }
+        }
+    }
+}
+
+export component SectionLabel inherits Text {
+    font-family: "Inter";
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.7px;
+    color: Theme.text2;
+}
+
+export component NavRow inherits Rectangle {
+    in property <string> icon: "";
+    in property <string> title;
+    in property <string> subtitle: "";
+    in property <string> value: "";
+    in property <bool> show-chevron: true;
+    in property <bool> destructive: false;
+    in property <bool> enabled: true;
+    callback clicked();
+
+    height: root.subtitle == "" ? 54px : 64px;
+    background: touch.pressed ? Theme.input : transparent;
+    animate background { duration: Theme.fast; }
+
+    if root.icon != "" : Rectangle {
+        x: 0;
+        y: (parent.height - 36px) / 2;
+        width: 36px;
+        height: 36px;
+        border-radius: 11px;
+        background: root.destructive ? Theme.error-soft : Theme.input;
+        Icon {
+            x: 8px;
+            y: 8px;
+            icon-size: 20px;
+            name: root.icon;
+            tint: root.destructive ? Theme.error : Theme.text;
+        }
+    }
+
+    VerticalLayout {
+        x: root.icon != "" ? 48px : 0px;
+        y: 0;
+        height: parent.height;
+        width: parent.width - (root.icon != "" ? 48px : 0px) - (root.show-chevron ? 28px : (root.value != "" ? 104px : 0px));
+        alignment: center;
+        spacing: 1px;
+        Text {
+            text: root.title;
+            font-family: "Inter";
+            font-size: 15px;
+            font-weight: 500;
+            color: root.destructive ? Theme.error : (root.enabled ? Theme.text : Theme.text2);
+            overflow: elide;
+        }
+        if root.subtitle != "" : Text {
+            text: root.subtitle;
+            font-family: "Inter";
+            font-size: 12.5px;
+            color: Theme.text2;
+            overflow: elide;
+        }
+    }
+
+    if root.value != "" : Text {
+        x: parent.width - 120px;
+        y: 0;
+        width: 94px;
+        height: parent.height;
+        vertical-alignment: center;
+        horizontal-alignment: right;
+        text: root.value;
+        font-family: "Inter";
+        font-size: 13px;
+        color: Theme.text2;
+        overflow: elide;
+    }
+
+    if root.show-chevron : Icon {
+        x: parent.width - 22px;
+        y: (parent.height - 20px) / 2;
+        icon-size: 20px;
+        name: "chevron-right";
+        tint: Theme.text2;
+        opacity: 0.7;
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component ToggleRow inherits Rectangle {
+    in property <string> title;
+    in property <string> subtitle: "";
+    in property <bool> checked: false;
+    in property <bool> enabled: true;
+    callback toggled();
+
+    height: root.subtitle == "" ? 54px : 64px;
+
+    Text {
+        x: 0;
+        y: root.subtitle == "" ? 0 : 8px;
+        height: root.subtitle == "" ? parent.height : 24px;
+        width: parent.width - 62px;
+        vertical-alignment: center;
+        text: root.title;
+        font-family: "Inter";
+        font-size: 15px;
+        font-weight: 500;
+        color: root.enabled ? Theme.text : Theme.text2;
+        overflow: elide;
+    }
+    if root.subtitle != "" : Text {
+        x: 0;
+        y: 33px;
+        height: 22px;
+        width: parent.width - 62px;
+        vertical-alignment: center;
+        text: root.subtitle;
+        font-family: "Inter";
+        font-size: 12.5px;
+        color: Theme.text2;
+        overflow: elide;
+    }
+    Toggle {
+        x: parent.width - 46px;
+        y: (parent.height - 28px) / 2;
+        checked: root.checked;
+        enabled: root.enabled;
+        toggled => { root.toggled(); }
+    }
+}
+
+export component StatusPill inherits Rectangle {
+    in property <string> label;
+    in property <string> tone: "neutral";
+
+    width: pill-text.preferred-width + 18px;
+    height: 24px;
+    border-radius: 12px;
+    background: root.tone == "success" ? Theme.success-soft
+        : root.tone == "warning" ? Theme.warning-soft
+        : root.tone == "error" ? Theme.error-soft
+        : root.tone == "accent" ? Theme.accent-soft
+        : Theme.input;
+
+    pill-text := Text {
+        x: 9px;
+        y: 0;
+        height: parent.height;
+        vertical-alignment: center;
+        text: root.label;
+        font-family: "Inter";
+        font-size: 11.5px;
+        font-weight: 600;
+        color: root.tone == "success" ? Theme.success
+            : root.tone == "warning" ? Theme.warning
+            : root.tone == "error" ? Theme.error
+            : root.tone == "accent" ? Theme.accent
+            : Theme.text2;
+    }
+}
+
+export component ProgressBar inherits Rectangle {
+    in property <int> percent: 0;
+
+    height: 8px;
+    border-radius: 4px;
+    background: Theme.track;
+    clip: true;
+
+    Rectangle {
+        height: parent.height;
+        border-radius: 4px;
+        width: parent.width * clamp(root.percent, 0, 100) / 100;
+        background: Theme.accent;
+        animate width { duration: 180ms; easing: ease-out; }
+    }
+}
+
+export component EmptyState inherits VerticalLayout {
+    in property <string> icon: "info";
+    in property <string> title;
+    in property <string> message;
+    in property <string> action-label: "";
+    callback action();
+
+    spacing: 10px;
+    alignment: center;
+
+    Rectangle {
+        width: 64px;
+        height: 64px;
+        border-radius: 20px;
+        background: Theme.input;
+        Icon {
+            x: 18px;
+            y: 18px;
+            icon-size: 28px;
+            name: root.icon;
+            tint: Theme.text2;
+        }
+    }
+    Text {
+        width: parent.width;
+        text: root.title;
+        font-family: "Inter";
+        font-size: 17px;
+        font-weight: 600;
+        color: Theme.text;
+        horizontal-alignment: center;
+        wrap: word-wrap;
+    }
+    Text {
+        width: parent.width;
+        text: root.message;
+        font-family: "Inter";
+        font-size: 13.5px;
+        color: Theme.text2;
+        horizontal-alignment: center;
+        wrap: word-wrap;
+        line-height-factor: 1.35;
+    }
+    if root.action-label != "" : AppButton {
+        width: 180px;
+        label: root.action-label;
+        kind: "soft";
+        compact: true;
+        clicked => { root.action(); }
+    }
+}
+
+export component CodePreview inherits Rectangle {
+    in property <string> text;
+    in property <length> preview-height: 150px;
+
+    height: root.preview-height;
+    border-radius: 14px;
+    background: Theme.input;
+    clip: true;
+
+    flick := Flickable {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
+        content-width: self.width;
+        content-height: content-text.height + 24px;
+
+        content-text := Text {
+            x: 14px;
+            y: 12px;
+            width: flick.width - 28px;
+            text: root.text;
+            font-family: "Inter";
+            font-size: 13px;
+            color: Theme.text;
+            wrap: word-wrap;
+            line-height-factor: 1.4;
+        }
+    }
+}
+
+export component FieldLabel inherits Text {
+    font-family: "Inter";
+    font-size: 12.5px;
+    font-weight: 600;
+    color: Theme.text2;
+    letter-spacing: 0.3px;
+}
+
+export component HintText inherits Text {
+    font-family: "Inter";
+    font-size: 12.5px;
+    color: Theme.text2;
+    wrap: word-wrap;
+    line-height-factor: 1.35;
+}
+
+export component ErrorText inherits Text {
+    font-family: "Inter";
+    font-size: 13px;
+    color: Theme.error;
+    wrap: word-wrap;
+    line-height-factor: 1.35;
+}
+
+export component StatTile inherits Rectangle {
+    max-width: 10000px;
+    in property <string> value;
+    in property <string> label;
+    in property <string> icon: "list";
+
+    height: 92px;
+    border-radius: 18px;
+    background: Theme.surface;
+    drop-shadow-blur: 14px;
+    drop-shadow-color: Theme.shadow;
+    drop-shadow-offset-y: 3px;
+
+    VerticalLayout {
+        padding: 14px;
+        spacing: 2px;
+        alignment: start;
+        Icon {
+            icon-size: 18px;
+            name: root.icon;
+            tint: Theme.accent;
+        }
+        Text {
+            text: root.value;
+            font-family: "Inter";
+            font-size: 24px;
+            font-weight: 700;
+            color: Theme.text;
+            overflow: elide;
+        }
+        Text {
+            text: root.label;
+            font-family: "Inter";
+            font-size: 11.5px;
+            color: Theme.text2;
+            overflow: elide;
+        }
+    }
+}
+
+export component ToolTile inherits Rectangle {
+    max-width: 10000px;
+    in property <string> icon: "file";
+    in property <string> title;
+    in property <string> subtitle;
+    callback clicked();
+
+    height: 122px;
+    border-radius: 20px;
+    background: Theme.surface;
+    drop-shadow-blur: 16px;
+    drop-shadow-color: Theme.shadow;
+    drop-shadow-offset-y: 4px;
+    opacity: touch.pressed ? 0.86 : 1;
+    animate opacity { duration: Theme.fast; }
+
+    VerticalLayout {
+        padding: 14px;
+        spacing: 6px;
+        Rectangle {
+            width: 34px;
+            height: 34px;
+            border-radius: 11px;
+            background: Theme.accent-soft;
+            Icon {
+                x: 8px;
+                y: 8px;
+                icon-size: 18px;
+                name: root.icon;
+                tint: Theme.accent;
+            }
+        }
+        Text {
+            text: root.title;
+            font-family: "Inter";
+            font-size: 14px;
+            font-weight: 600;
+            color: Theme.text;
+            overflow: elide;
+        }
+        Text {
+            text: root.subtitle;
+            font-family: "Inter";
+            font-size: 11.5px;
+            color: Theme.text2;
+            wrap: word-wrap;
+            line-height-factor: 1.25;
+            overflow: elide;
+        }
+    }
+
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+    }
+}
+
+
+export component ScrollPage inherits Rectangle {
+    in property <length> bottom-pad: 28px;
+
+    background: transparent;
+
+    flick := Flickable {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
+        content-width: self.width;
+        content-height: page-layout.preferred-height;
+
+        page-layout := VerticalLayout {
+            width: flick.width;
+            padding-left: Theme.pad;
+            padding-right: Theme.pad;
+            padding-top: 4px;
+            padding-bottom: root.bottom-pad;
+            spacing: 16px;
+            @children
+        }
+    }
+
+    property <length> max-scroll: max(0px, flick.content-height - flick.height);
+
+    Rectangle {
+        visible: root.max-scroll > 1px;
+        width: 3px;
+        height: max(36px, flick.height * (flick.height / max(flick.content-height, 1px)));
+        x: parent.width - 5px;
+        y: 4px + (flick.height - 8px - self.height) * clamp(-flick.content-y / root.max-scroll, 0, 1);
+        border-radius: 2px;
+        background: Theme.text2;
+        opacity: 0.28;
+    }
+}

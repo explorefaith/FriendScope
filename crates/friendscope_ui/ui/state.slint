@@ -1,0 +1,262 @@
+import { Screen, TaskItem, ActivityItem, PickerItem, SyncHistoryItem, GroupItem, PartItem, DatasetItem } from "types.slint";
+
+export global App {
+    in-out property <Screen> current-screen: Screen.Splash;
+    in-out property <bool> dark: false;
+    in-out property <bool> reduce-motion: false;
+    in-out property <int> onboarding-page: 0;
+
+    in-out property <string> toast-text: "";
+    in-out property <bool> confirm-visible: false;
+    in-out property <string> confirm-title: "";
+    in-out property <string> confirm-message: "";
+    in-out property <string> confirm-action: "Confirm";
+    in-out property <bool> confirm-destructive: false;
+    in-out property <bool> picker-visible: false;
+    in-out property <string> picker-title: "";
+    in-out property <[PickerItem]> picker-items: [];
+    in-out property <bool> preview-visible: false;
+    in-out property <string> preview-title: "";
+    in-out property <string> preview-text: "";
+    in-out property <bool> input-visible: false;
+    in-out property <string> input-title: "";
+    in-out property <string> input-hint: "";
+    in-out property <string> input-value: "";
+    in-out property <string> input-action: "Save";
+
+    in-out property <bool> profile-connected: false;
+    in-out property <string> profile-name: "Not connected";
+    in-out property <string> profile-id: "";
+    in-out property <string> profile-initials: "";
+    in-out property <string> profile-status-label: "Offline";
+    in-out property <string> profile-last-sync: "Never";
+    in-out property <bool> profile-has-avatar: false;
+    in-out property <image> profile-avatar;
+    in-out property <bool> show-profile-id-on-home: true;
+    in-out property <bool> show-profile-sync-on-home: true;
+    in-out property <string> home-greeting: "Welcome";
+    in-out property <string> home-summary: "Your local workspace is ready.";
+    in-out property <string> home-stat-tasks: "0";
+    in-out property <string> home-stat-records: "0";
+    in-out property <string> home-stat-datasets: "0";
+    in-out property <[ActivityItem]> home-activity: [];
+    in-out property <bool> home-has-activity: false;
+
+    in-out property <bool> fb-configured: false;
+    in-out property <string> fb-status: "";
+    in-out property <string> fb-error: "";
+    in-out property <bool> fb-busy: false;
+
+    in-out property <[SyncHistoryItem]> sync-history: [];
+    in-out property <bool> sync-history-empty: true;
+    in-out property <bool> pref-show-id-on-home: true;
+    in-out property <bool> pref-show-sync-on-home: true;
+
+    in-out property <string> sync-status-text: "Not synchronized yet";
+    in-out property <string> sync-error: "";
+    in-out property <int> sync-progress: 0;
+    in-out property <bool> sync-running: false;
+    in-out property <bool> sync-success: false;
+    in-out property <string> sync-result: "";
+    in-out property <string> sync-last-time: "Never";
+    in-out property <bool> sync-needs-connect: false;
+
+    in-out property <[DatasetItem]> datasets: [];
+    in-out property <bool> datasets-empty: true;
+    in-out property <string> workspace-summary: "No datasets yet";
+    in-out property <string> tool-source-id: "";
+    in-out property <string> tool-source-name: "Choose a dataset";
+    in-out property <string> tool-source-meta: "No dataset selected";
+    in-out property <bool> tool-source-empty: true;
+
+    in-out property <string> creator-error: "";
+    in-out property <bool> creator-preview-visible: false;
+    in-out property <string> creator-preview-text: "";
+    in-out property <string> creator-preview-meta: "";
+    in-out property <string> creator-status: "";
+
+    in-out property <string> cleaner-error: "";
+    in-out property <bool> cleaner-preview-visible: false;
+    in-out property <string> cleaner-preview-text: "";
+    in-out property <string> cleaner-stats: "";
+
+    in-out property <string> filter-error: "";
+    in-out property <bool> filter-ran: false;
+    in-out property <string> filter-matched-count: "0";
+    in-out property <string> filter-unmatched-count: "0";
+    in-out property <string> filter-preview-matched: "";
+    in-out property <string> filter-preview-unmatched: "";
+    in-out property <bool> filter-has-matched: false;
+    in-out property <bool> filter-has-unmatched: false;
+
+    in-out property <string> idsep-error: "";
+    in-out property <bool> idsep-preview-visible: false;
+    in-out property <string> idsep-summary: "";
+    in-out property <[GroupItem]> idsep-groups: [];
+
+    in-out property <string> namesep-error: "";
+    in-out property <bool> namesep-preview-visible: false;
+    in-out property <string> namesep-summary: "";
+    in-out property <[GroupItem]> namesep-groups: [];
+
+    in-out property <string> divider-error: "";
+    in-out property <bool> divider-preview-visible: false;
+    in-out property <string> divider-summary: "";
+    in-out property <[PartItem]> divider-parts: [];
+
+    in-out property <bool> import-busy: false;
+    in-out property <string> import-status: "";
+    in-out property <string> import-error: "";
+    in-out property <bool> import-success: false;
+    in-out property <string> import-result-name: "";
+    in-out property <string> import-result-meta: "";
+    in-out property <int> import-progress: 0;
+
+    in-out property <string> export-source-id: "";
+    in-out property <string> export-source-name: "Choose a dataset";
+    in-out property <string> export-source-meta: "No dataset selected";
+    in-out property <bool> export-has-source: false;
+    in-out property <int> export-default-format: 0;
+    in-out property <string> export-error: "";
+
+    in-out property <[TaskItem]> tasks: [];
+    in-out property <bool> queue-empty: true;
+    in-out property <string> queue-summary: "No tasks yet";
+
+    in-out property <[ActivityItem]> activity: [];
+    in-out property <bool> activity-empty: true;
+    in-out property <int> activity-filter: 0;
+    in-out property <string> activity-summary: "No activity yet";
+
+    in-out property <string> task-detail-id: "";
+    in-out property <string> task-detail-title: "";
+    in-out property <string> task-detail-kind: "";
+    in-out property <string> task-detail-status: "";
+    in-out property <string> task-detail-status-key: "queued";
+    in-out property <int> task-detail-progress: 0;
+    in-out property <string> task-detail-total: "0";
+    in-out property <string> task-detail-processed: "0";
+    in-out property <string> task-detail-success: "0";
+    in-out property <string> task-detail-skipped: "0";
+    in-out property <string> task-detail-errors: "0";
+    in-out property <string> task-detail-elapsed: "0.0s";
+    in-out property <string> task-detail-created: "";
+    in-out property <string> task-detail-message: "";
+    in-out property <string> task-detail-error: "";
+    in-out property <string> task-detail-summary: "";
+    in-out property <string> task-detail-input: "";
+    in-out property <string> task-detail-output: "";
+    in-out property <bool> task-detail-active: false;
+    in-out property <bool> task-detail-can-cancel: false;
+
+    in-out property <int> settings-theme: 0;
+    in-out property <bool> setting-reduce-motion: false;
+    in-out property <int> settings-default-format: 0;
+    in-out property <int> settings-default-delimiter: 0;
+    in-out property <bool> setting-trim-default: true;
+    in-out property <bool> setting-remove-empty-default: false;
+    in-out property <bool> setting-show-ids-preview: true;
+    in-out property <string> settings-storage-summary: "";
+    in-out property <string> app-version: "1.0.0";
+
+    in-out property <string> privacy-token-state: "";
+    in-out property <string> privacy-storage-summary: "";
+    in-out property <string> privacy-cache-summary: "";
+    in-out property <string> privacy-dataset-summary: "";
+    in-out property <string> privacy-sync-summary: "";
+
+    in-out property <string> about-version: "1.0.0";
+    in-out property <string> about-engine: "";
+    in-out property <string> about-storage: "";
+    in-out property <string> about-facebook-state: "";
+
+    callback tick();
+    callback navigate(screen: Screen);
+    callback go-back();
+    callback tab-selected(screen: Screen);
+    callback splash-finished();
+    callback onboarding-next();
+    callback onboarding-back();
+    callback onboarding-skip();
+    callback onboarding-complete();
+    callback confirm-accept();
+    callback confirm-cancel();
+    callback picker-select(id: string);
+    callback picker-close();
+    callback preview-close();
+    callback input-accept(value: string);
+    callback input-cancel();
+
+    callback home-connect();
+    callback home-sync();
+    callback facebook-login();
+    callback facebook-offline();
+    callback copy-profile-id();
+    callback sync-now();
+    callback disconnect-facebook();
+    callback clear-profile-cache();
+    callback open-facebook-auth();
+    callback toggle-profile-pref(key: string, value: bool);
+    callback open-sync-screen();
+    callback sync-start();
+    callback sync-cancel();
+    callback sync-retry();
+
+    callback workspace-import();
+    callback workspace-new-text();
+    callback dataset-preview(id: string);
+    callback dataset-rename(id: string);
+    callback dataset-delete(id: string);
+    callback dataset-export(id: string);
+    callback choose-source();
+
+    callback creator-preview(text: string, mode: int, delimiter: int, format: int, name: string);
+    callback creator-save-workspace(text: string, mode: int, delimiter: int, format: int, name: string);
+    callback creator-save-file(text: string, mode: int, delimiter: int, format: int, name: string);
+
+    callback cleaner-preview(trim: bool, remove-empty: bool, sort: bool);
+    callback cleaner-export(trim: bool, remove-empty: bool, sort: bool);
+    callback cleaner-overwrite(trim: bool, remove-empty: bool, sort: bool);
+
+    callback filter-run(mode: int, include: bool, keywords: string);
+    callback filter-export(side: int);
+    callback filter-copy(side: int);
+
+    callback idsep-preview(ids: string, format: int);
+    callback idsep-apply(ids: string, format: int);
+    callback namesep-preview(names: string, format: int);
+    callback namesep-apply(names: string, format: int);
+    callback divider-preview(parts: string, format: int);
+    callback divider-apply(parts: string, format: int);
+
+    callback import-pick();
+    callback import-open-workspace();
+    callback export-choose-source();
+    callback export-start(name: string, format: int);
+
+    callback queue-cancel(id: string);
+    callback queue-open(id: string);
+    callback queue-open-history();
+    callback task-cancel(id: string);
+    callback task-open-queue();
+
+    callback activity-filter-changed(filter: int);
+    callback activity-clear();
+    callback activity-open-queue();
+
+    callback set-theme(value: int);
+    callback set-reduce-motion(value: bool);
+    callback set-default-format(value: int);
+    callback set-default-delimiter(value: int);
+    callback set-setting(key: string, value: bool);
+    callback settings-clear-cache();
+    callback settings-reset-data();
+
+    callback privacy-clear-cache();
+    callback privacy-disconnect();
+    callback privacy-delete-profile();
+    callback privacy-remove-datasets();
+    callback privacy-reset-app();
+
+    callback about-licenses();
+}

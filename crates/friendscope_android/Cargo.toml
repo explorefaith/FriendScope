@@ -1,0 +1,16 @@
+[package]
+name = "friendscope_android"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+name = "friendscope"
+crate-type = ["cdylib"]
+
+[dependencies]
+friendscope_core = { workspace = true }
+friendscope_ui = { workspace = true }
+
+[target.'cfg(target_os = "android")'.dependencies]
+slint = { workspace = true, features = ["backend-android-activity-06"] }
+jni = { workspace = true }

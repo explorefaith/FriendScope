@@ -1,0 +1,722 @@
+export { App } from "state.slint";
+export { Theme } from "theme.slint";
+export { Screen, DatasetItem, TaskItem, ActivityItem, PickerItem, SyncHistoryItem, GroupItem, PartItem } from "types.slint";
+
+import { Theme } from "theme.slint";
+import { App } from "state.slint";
+import { Screen } from "types.slint";
+import { Icon, LogoMark } from "icons.slint";
+import { AppButton, Card, CodePreview, HintText, TextField } from "widgets.slint";
+import { SplashScreen, OnboardingScreen } from "screens_launch.slint";
+import { HomeScreen, FacebookAuthScreen, ProfileSyncScreen, ProfileScreen } from "screens_home.slint";
+import { WorkspaceScreen, FileImportScreen, FileExportScreen, FileCreatorScreen, DuplicateCleanerScreen, IdNameFilterScreen, IdSeparatorScreen, NameSeparatorScreen, FileDividerScreen } from "screens_tools.slint";
+import { QueueScreen, TaskDetailsScreen, ActivityHistoryScreen } from "screens_activity.slint";
+import { SettingsScreen, PrivacyScreen, AboutScreen } from "screens_settings.slint";
+
+component NavItem inherits Rectangle {
+    max-width: 10000px;
+    in property <string> icon;
+    in property <string> label;
+    in property <bool> active: false;
+    callback clicked();
+
+    height: 64px;
+    background: transparent;
+
+    VerticalLayout {
+        alignment: center;
+        cross-axis-alignment: center;
+        spacing: 3px;
+        Icon {
+            icon-size: 23px;
+            name: root.icon;
+            tint: root.active ? Theme.accent : Theme.text2;
+        }
+        Text {
+            text: root.label;
+            font-family: "Inter";
+            font-size: 10.5px;
+            font-weight: root.active ? 600 : 500;
+            color: root.active ? Theme.accent : Theme.text2;
+            vertical-stretch: 0;
+        }
+    }
+
+    TouchArea {
+        clicked => { root.clicked(); }
+    }
+}
+
+export component AppWindow inherits Window {
+    width: 393px;
+    height: 850px;
+    title: "FriendScope";
+    background: Theme.bg;
+
+    property <length> safe-top: self.safe-area-insets.top;
+    property <length> safe-bottom: self.safe-area-insets.bottom;
+    property <length> nav-height: 64px;
+    property <bool> show-nav: App.current-screen == Screen.Home || App.current-screen == Screen.ProfileDetails || App.current-screen == Screen.Workspace || App.current-screen == Screen.ProcessingQueue || App.current-screen == Screen.Settings;
+    property <length> page-height: self.height - self.safe-top - self.safe-bottom - (root.show-nav ? root.nav-height : 0px);
+
+    tick-timer := Timer {
+        interval: 90ms;
+        running: true;
+        triggered => { App.tick(); }
+    }
+
+    keys := FocusScope {
+        x: 0;
+        y: root.safe-top;
+        width: parent.width;
+        height: parent.height - root.safe-top - root.safe-bottom;
+        init => { keys.focus(); }
+
+        key-pressed(event) => {
+            if (event.text == Key.Back || event.text == Key.Escape) {
+                App.go-back();
+                return accept;
+            }
+            return reject;
+        }
+
+        Rectangle {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: root.page-height;
+            visible: App.current-screen == Screen.Splash;
+            opacity: App.current-screen == Screen.Splash ? 1 : 0;
+            animate opacity { duration: Theme.page; easing: ease-out; }
+            SplashScreen { width: parent.width; height: parent.height; }
+        }
+
+        Rectangle {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: root.page-height;
+            visible: App.current-screen == Screen.Onboarding;
+            opacity: App.current-screen == Screen.Onboarding ? 1 : 0;
+            animate opacity { duration: Theme.page; easing: ease-out; }
+            OnboardingScreen { width: parent.width; height: parent.height; }
+        }
+
+        Rectangle {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: root.page-height;
+            visible: App.current-screen == Screen.Home;
+            opacity: App.current-screen == Screen.Home ? 1 : 0;
+            animate opacity { duration: Theme.page; easing: ease-out; }
+            HomeScreen { width: parent.width; height: parent.height; }
+        }
+
+        Rectangle {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: root.page-height;
+            visible: App.current-screen == Screen.FacebookAuth;
+            opacity: App.current-screen == Screen.FacebookAuth ? 1 : 0;
+            animate opacity { duration: Theme.page; easing: ease-out; }
+            FacebookAuthScreen { width: parent.width; height: parent.height; }
+        }
+
+        Rectangle {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: root.page-height;
+            visible: App.current-screen == Screen.ProfileSync;
+            opacity: App.current-screen == Screen.ProfileSync ? 1 : 0;
+            animate opacity { duration: Theme.page; easing: ease-out; }
+            ProfileSyncScreen { width: parent.width; height: parent.height; }
+        }
+
+        Rectangle {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: root.page-height;
+            visible: App.current-screen == Screen.ProfileDetails;
+            opacity: App.current-screen == Screen.ProfileDetails ? 1 : 0;
+            animate opacity { duration: Theme.page; easing: ease-out; }
+            ProfileScreen { width: parent.width; height: parent.height; }
+        }
+
+        Rectangle {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: root.page-height;
+            visible: App.current-screen == Screen.Workspace;
+            opacity: App.current-screen == Screen.Workspace ? 1 : 0;
+            animate opacity { duration: Theme.page; easing: ease-out; }
+            WorkspaceScreen { width: parent.width; height: parent.height; }
+        }
+
+        Rectangle {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: root.page-height;
+            visible: App.current-screen == Screen.FileCreator;
+            opacity: App.current-screen == Screen.FileCreator ? 1 : 0;
+            animate opacity { duration: Theme.page; easing: ease-out; }
+            FileCreatorScreen { width: parent.width; height: parent.height; }
+        }
+
+        Rectangle {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: root.page-height;
+            visible: App.current-screen == Screen.DuplicateCleaner;
+            opacity: App.current-screen == Screen.DuplicateCleaner ? 1 : 0;
+            animate opacity { duration: Theme.page; easing: ease-out; }
+            DuplicateCleanerScreen { width: parent.width; height: parent.height; }
+        }
+
+        Rectangle {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: root.page-height;
+            visible: App.current-screen == Screen.IdNameFilter;
+            opacity: App.current-screen == Screen.IdNameFilter ? 1 : 0;
+            animate opacity { duration: Theme.page; easing: ease-out; }
+            IdNameFilterScreen { width: parent.width; height: parent.height; }
+        }
+
+        Rectangle {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: root.page-height;
+            visible: App.current-screen == Screen.IdSeparator;
+            opacity: App.current-screen == Screen.IdSeparator ? 1 : 0;
+            animate opacity { duration: Theme.page; easing: ease-out; }
+            IdSeparatorScreen { width: parent.width; height: parent.height; }
+        }
+
+        Rectangle {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: root.page-height;
+            visible: App.current-screen == Screen.NameSeparator;
+            opacity: App.current-screen == Screen.NameSeparator ? 1 : 0;
+            animate opacity { duration: Theme.page; easing: ease-out; }
+            NameSeparatorScreen { width: parent.width; height: parent.height; }
+        }
+
+        Rectangle {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: root.page-height;
+            visible: App.current-screen == Screen.FileDivider;
+            opacity: App.current-screen == Screen.FileDivider ? 1 : 0;
+            animate opacity { duration: Theme.page; easing: ease-out; }
+            FileDividerScreen { width: parent.width; height: parent.height; }
+        }
+
+        Rectangle {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: root.page-height;
+            visible: App.current-screen == Screen.FileImport;
+            opacity: App.current-screen == Screen.FileImport ? 1 : 0;
+            animate opacity { duration: Theme.page; easing: ease-out; }
+            FileImportScreen { width: parent.width; height: parent.height; }
+        }
+
+        Rectangle {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: root.page-height;
+            visible: App.current-screen == Screen.FileExport;
+            opacity: App.current-screen == Screen.FileExport ? 1 : 0;
+            animate opacity { duration: Theme.page; easing: ease-out; }
+            FileExportScreen { width: parent.width; height: parent.height; }
+        }
+
+        Rectangle {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: root.page-height;
+            visible: App.current-screen == Screen.ProcessingQueue;
+            opacity: App.current-screen == Screen.ProcessingQueue ? 1 : 0;
+            animate opacity { duration: Theme.page; easing: ease-out; }
+            QueueScreen { width: parent.width; height: parent.height; }
+        }
+
+        Rectangle {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: root.page-height;
+            visible: App.current-screen == Screen.TaskDetails;
+            opacity: App.current-screen == Screen.TaskDetails ? 1 : 0;
+            animate opacity { duration: Theme.page; easing: ease-out; }
+            TaskDetailsScreen { width: parent.width; height: parent.height; }
+        }
+
+        Rectangle {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: root.page-height;
+            visible: App.current-screen == Screen.ActivityHistory;
+            opacity: App.current-screen == Screen.ActivityHistory ? 1 : 0;
+            animate opacity { duration: Theme.page; easing: ease-out; }
+            ActivityHistoryScreen { width: parent.width; height: parent.height; }
+        }
+
+        Rectangle {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: root.page-height;
+            visible: App.current-screen == Screen.Settings;
+            opacity: App.current-screen == Screen.Settings ? 1 : 0;
+            animate opacity { duration: Theme.page; easing: ease-out; }
+            SettingsScreen { width: parent.width; height: parent.height; }
+        }
+
+        Rectangle {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: root.page-height;
+            visible: App.current-screen == Screen.PrivacySecurity;
+            opacity: App.current-screen == Screen.PrivacySecurity ? 1 : 0;
+            animate opacity { duration: Theme.page; easing: ease-out; }
+            PrivacyScreen { width: parent.width; height: parent.height; }
+        }
+
+        Rectangle {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: root.page-height;
+            visible: App.current-screen == Screen.About;
+            opacity: App.current-screen == Screen.About ? 1 : 0;
+            animate opacity { duration: Theme.page; easing: ease-out; }
+            AboutScreen { width: parent.width; height: parent.height; }
+        }
+
+        if root.show-nav : Rectangle {
+            x: 0;
+            y: parent.height - root.nav-height;
+            width: parent.width;
+            height: root.nav-height;
+            background: Theme.surface;
+
+            Rectangle {
+                x: 0;
+                y: 0;
+                width: parent.width;
+                height: 1px;
+                background: Theme.separator;
+            }
+
+            HorizontalLayout {
+                width: parent.width;
+                height: parent.height;
+                NavItem {
+                    horizontal-stretch: 1;
+                    max-width: 10000px;
+                    icon: "home";
+                    label: "Home";
+                    active: App.current-screen == Screen.Home;
+                    clicked => { App.tab-selected(Screen.Home); }
+                }
+                NavItem {
+                    horizontal-stretch: 1;
+                    max-width: 10000px;
+                    icon: "user";
+                    label: "Profile";
+                    active: App.current-screen == Screen.ProfileDetails;
+                    clicked => { App.tab-selected(Screen.ProfileDetails); }
+                }
+                NavItem {
+                    horizontal-stretch: 1;
+                    max-width: 10000px;
+                    icon: "tools";
+                    label: "Tools";
+                    active: App.current-screen == Screen.Workspace;
+                    clicked => { App.tab-selected(Screen.Workspace); }
+                }
+                NavItem {
+                    horizontal-stretch: 1;
+                    max-width: 10000px;
+                    icon: "clock";
+                    label: "Activity";
+                    active: App.current-screen == Screen.ProcessingQueue;
+                    clicked => { App.tab-selected(Screen.ProcessingQueue); }
+                }
+                NavItem {
+                    horizontal-stretch: 1;
+                    max-width: 10000px;
+                    icon: "settings";
+                    label: "Settings";
+                    active: App.current-screen == Screen.Settings;
+                    clicked => { App.tab-selected(Screen.Settings); }
+                }
+            }
+        }
+    }
+
+    if App.toast-text != "" : Rectangle {
+        property <length> toast-width: min(root.width - 44px, toast-label.preferred-width + 40px);
+        x: (root.width - self.width) / 2;
+        y: root.height - root.safe-bottom - (root.show-nav ? root.nav-height : 0px) - 72px;
+        width: toast-width;
+        height: 44px;
+        border-radius: 22px;
+        background: Theme.dark ? #F4F4F5 : #191A1C;
+        opacity: 0.97;
+        toast-label := Text {
+            x: 20px;
+            width: parent.width - 40px;
+            height: parent.height;
+            vertical-alignment: center;
+            horizontal-alignment: center;
+            text: App.toast-text;
+            font-family: "Inter";
+            font-size: 13px;
+            font-weight: 500;
+            color: Theme.dark ? #191A1C : #FFFFFF;
+            overflow: elide;
+        }
+    }
+
+    if App.confirm-visible : Rectangle {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
+        background: Theme.overlay;
+
+        TouchArea {
+            clicked => { }
+        }
+
+        Rectangle {
+            x: 22px;
+            y: (parent.height - self.height) / 2;
+            width: parent.width - 44px;
+            height: confirm-layout.preferred-height;
+            border-radius: 22px;
+            background: Theme.elevated;
+            drop-shadow-blur: 32px;
+            drop-shadow-color: rgba(0, 0, 0, 0.22);
+            drop-shadow-offset-y: 10px;
+
+            confirm-layout := VerticalLayout {
+                width: parent.width;
+                padding: 22px;
+                spacing: 12px;
+                Text {
+                    text: App.confirm-title;
+                    font-family: "Inter";
+                    font-size: 18px;
+                    font-weight: 700;
+                    color: Theme.text;
+                    wrap: word-wrap;
+                }
+                Text {
+                    text: App.confirm-message;
+                    font-family: "Inter";
+                    font-size: 14px;
+                    color: Theme.text2;
+                    wrap: word-wrap;
+                    line-height-factor: 1.4;
+                }
+                HorizontalLayout {
+                    spacing: 10px;
+                    padding-top: 6px;
+                    AppButton {
+                        horizontal-stretch: 1;
+                        max-width: 10000px;
+                        label: "Cancel";
+                        kind: "secondary";
+                        clicked => { App.confirm-cancel(); }
+                    }
+                    AppButton {
+                        horizontal-stretch: 1;
+                        max-width: 10000px;
+                        label: App.confirm-action;
+                        kind: App.confirm-destructive ? "danger" : "primary";
+                        clicked => { App.confirm-accept(); }
+                    }
+                }
+            }
+        }
+    }
+
+    if App.input-visible : Rectangle {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
+        background: Theme.overlay;
+
+        TouchArea {
+            clicked => { }
+        }
+
+        Rectangle {
+            x: 22px;
+            y: (parent.height - self.height) / 2;
+            width: parent.width - 44px;
+            height: input-layout.preferred-height;
+            border-radius: 22px;
+            background: Theme.elevated;
+            drop-shadow-blur: 32px;
+            drop-shadow-color: rgba(0, 0, 0, 0.22);
+            drop-shadow-offset-y: 10px;
+
+            input-layout := VerticalLayout {
+                width: parent.width;
+                padding: 22px;
+                spacing: 12px;
+                Text {
+                    text: App.input-title;
+                    font-family: "Inter";
+                    font-size: 18px;
+                    font-weight: 700;
+                    color: Theme.text;
+                    wrap: word-wrap;
+                }
+                HintText {
+                    text: App.input-hint;
+                }
+                TextField {
+                    text <=> App.input-value;
+                    placeholder: "Name";
+                }
+                HorizontalLayout {
+                    spacing: 10px;
+                    padding-top: 6px;
+                    AppButton {
+                        horizontal-stretch: 1;
+                        max-width: 10000px;
+                        label: "Cancel";
+                        kind: "secondary";
+                        clicked => { App.input-cancel(); }
+                    }
+                    AppButton {
+                        horizontal-stretch: 1;
+                        max-width: 10000px;
+                        label: App.input-action;
+                        clicked => { App.input-accept(App.input-value); }
+                    }
+                }
+            }
+        }
+    }
+
+    if App.preview-visible : Rectangle {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
+        background: Theme.overlay;
+
+        TouchArea {
+            clicked => { App.preview-close(); }
+        }
+
+        Rectangle {
+            x: 22px;
+            y: (parent.height - self.height) / 2;
+            width: parent.width - 44px;
+            height: preview-layout.preferred-height;
+            border-radius: 22px;
+            background: Theme.elevated;
+            drop-shadow-blur: 32px;
+            drop-shadow-color: rgba(0, 0, 0, 0.22);
+            drop-shadow-offset-y: 10px;
+
+            preview-layout := VerticalLayout {
+                width: parent.width;
+                padding: 20px;
+                spacing: 12px;
+                HorizontalLayout {
+                    spacing: 10px;
+                    Text {
+                        text: App.preview-title;
+                        font-family: "Inter";
+                        font-size: 17px;
+                        font-weight: 700;
+                        color: Theme.text;
+                        horizontal-stretch: 1;
+                        max-width: 10000px;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                    Rectangle {
+                        width: 36px;
+                        height: 36px;
+                        border-radius: 18px;
+                        background: Theme.input;
+                        Icon {
+                            x: 8px;
+                            y: 8px;
+                            icon-size: 20px;
+                            name: "close";
+                            tint: Theme.text2;
+                        }
+                        TouchArea {
+                            clicked => { App.preview-close(); }
+                        }
+                    }
+                }
+                CodePreview {
+                    text: App.preview-text;
+                    preview-height: 360px;
+                }
+                AppButton {
+                    label: "Close";
+                    kind: "secondary";
+                    clicked => { App.preview-close(); }
+                }
+            }
+        }
+    }
+
+    if App.picker-visible : Rectangle {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
+        background: Theme.overlay;
+
+        TouchArea {
+            clicked => { App.picker-close(); }
+        }
+
+        Rectangle {
+            y: parent.height - self.height;
+            width: parent.width;
+            height: min(parent.height * 0.72, 560px);
+            border-radius: 24px;
+            background: Theme.elevated;
+            drop-shadow-blur: 32px;
+            drop-shadow-color: rgba(0, 0, 0, 0.25);
+            drop-shadow-offset-y: -6px;
+
+            VerticalLayout {
+                padding: 20px;
+                padding-bottom: 18px;
+                spacing: 12px;
+
+                HorizontalLayout {
+                    spacing: 10px;
+                    Text {
+                        text: App.picker-title;
+                        font-family: "Inter";
+                        font-size: 18px;
+                        font-weight: 700;
+                        color: Theme.text;
+                        horizontal-stretch: 1;
+                        max-width: 10000px;
+                        vertical-alignment: center;
+                    }
+                    Rectangle {
+                        width: 36px;
+                        height: 36px;
+                        border-radius: 18px;
+                        background: Theme.input;
+                        Icon {
+                            x: 8px;
+                            y: 8px;
+                            icon-size: 20px;
+                            name: "close";
+                            tint: Theme.text2;
+                        }
+                        TouchArea {
+                            clicked => { App.picker-close(); }
+                        }
+                    }
+                }
+
+                if App.picker-items.length == 0 : HintText {
+                    text: "There are no datasets to choose yet. Import a file or create a dataset from text in the workspace.";
+                }
+
+                Flickable {
+                    width: parent.width;
+                    height: parent.height - 56px;
+                    content-width: self.width;
+                    content-height: picker-list.preferred-height;
+
+                    picker-list := VerticalLayout {
+                        width: parent.width;
+                        spacing: 8px;
+                        for item in App.picker-items : Rectangle {
+                            height: 62px;
+                            border-radius: 14px;
+                            background: Theme.input;
+                            HorizontalLayout {
+                                padding-left: 14px;
+                                padding-right: 12px;
+                                spacing: 10px;
+                                Rectangle {
+                                    width: 34px;
+                                    height: 34px;
+                                    border-radius: 10px;
+                                    background: Theme.accent-soft;
+                                    Icon {
+                                        x: 7px;
+                                        y: 7px;
+                                        icon-size: 20px;
+                                        name: "file";
+                                        tint: Theme.accent;
+                                    }
+                                }
+                                VerticalLayout {
+                                    horizontal-stretch: 1;
+                                    max-width: 10000px;
+                                    alignment: center;
+                                    spacing: 1px;
+                                    Text {
+                                        text: item.name;
+                                        font-family: "Inter";
+                                        font-size: 14px;
+                                        font-weight: 600;
+                                        color: Theme.text;
+                                        overflow: elide;
+                                    }
+                                    Text {
+                                        text: item.detail;
+                                        font-family: "Inter";
+                                        font-size: 11.5px;
+                                        color: Theme.text2;
+                                        overflow: elide;
+                                    }
+                                }
+                                Icon {
+                                    icon-size: 18px;
+                                    name: "chevron-right";
+                                    tint: Theme.text2;
+                                    opacity: 0.7;
+                                }
+                            }
+                            TouchArea {
+                                clicked => { App.picker-select(item.id); }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

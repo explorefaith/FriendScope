@@ -1,0 +1,10 @@
+[package]
+name = "friendscope_tasks"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+friendscope_core = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }

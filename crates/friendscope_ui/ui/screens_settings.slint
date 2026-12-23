@@ -1,0 +1,481 @@
+import { Theme } from "theme.slint";
+import { App } from "state.slint";
+import { Screen } from "types.slint";
+import { Icon, LogoMark } from "icons.slint";
+import { AppButton, Card, FieldLabel, HintText, NavRow, ScreenHeading, ScrollPage, SectionLabel, Segmented, ToggleRow, TopBar } from "widgets.slint";
+
+export component InfoRow inherits Rectangle {
+    in property <string> label;
+    in property <string> value;
+    in property <color> value-color: Theme.text;
+
+    height: 42px;
+
+    Text {
+        x: 0;
+        y: 0;
+        height: parent.height;
+        width: parent.width * 0.42;
+        vertical-alignment: center;
+        text: root.label;
+        font-family: "Inter";
+        font-size: 13.5px;
+        color: Theme.text2;
+    }
+    Text {
+        x: parent.width * 0.42;
+        y: 0;
+        width: parent.width * 0.58;
+        height: parent.height;
+        vertical-alignment: center;
+        horizontal-alignment: right;
+        text: root.value;
+        font-family: "Inter";
+        font-size: 13.5px;
+        font-weight: 600;
+        color: root.value-color;
+        overflow: elide;
+    }
+}
+
+export component SettingsScreen inherits Rectangle {
+    background: Theme.bg;
+
+    TopBar {
+        title: "Settings";
+    }
+
+    ScrollPage {
+        y: 52px;
+        height: parent.height - 52px;
+        bottom-pad: 28px;
+
+        ScreenHeading {
+            title: "Settings";
+            subtitle: "Personalize FriendScope and manage local storage.";
+        }
+
+        SectionLabel { text: "APPEARANCE"; }
+
+        Card {
+            gap: 12px;
+            FieldLabel { text: "THEME"; }
+            Segmented {
+                options: ["System", "Light", "Dark"];
+                selected: App.settings-theme;
+                chosen(index) => { App.set-theme(index); }
+            }
+            HintText {
+                text: "System follows your device's light or dark appearance.";
+            }
+            Rectangle { height: 1px; background: Theme.separator; }
+            ToggleRow {
+                title: "Reduce motion";
+                subtitle: "Shorten transitions and disable animated flourishes";
+                checked: App.setting-reduce-motion;
+                toggled => { App.set-reduce-motion(!App.setting-reduce-motion); }
+            }
+        }
+
+        SectionLabel { text: "DEFAULTS FOR NEW FILES"; }
+
+        Card {
+            gap: 12px;
+            FieldLabel { text: "OUTPUT FORMAT"; }
+            Segmented {
+                options: ["TXT", "CSV", "JSON"];
+                selected: App.settings-default-format;
+                chosen(index) => { App.set-default-format(index); }
+            }
+            FieldLabel { text: "DEFAULT DELIMITER"; }
+            Segmented {
+                options: ["Comma", "Tab", "Pipe", "Semicolon"];
+                selected: App.settings-default-delimiter;
+                chosen(index) => { App.set-default-delimiter(index); }
+            }
+            Rectangle { height: 1px; background: Theme.separator; }
+            ToggleRow {
+                title: "Trim whitespace by default";
+                subtitle: "Used by new cleaning runs";
+                checked: App.setting-trim-default;
+                toggled => { App.set-setting("trim_default", !App.setting-trim-default); }
+            }
+            Rectangle { height: 1px; background: Theme.separator; }
+            ToggleRow {
+                title: "Remove empty lines by default";
+                subtitle: "Used by new cleaning runs";
+                checked: App.setting-remove-empty-default;
+                toggled => { App.set-setting("remove_empty_default", !App.setting-remove-empty-default); }
+            }
+            Rectangle { height: 1px; background: Theme.separator; }
+            ToggleRow {
+                title: "Show IDs in previews";
+                subtitle: "Include record IDs in preview summaries where available";
+                checked: App.setting-show-ids-preview;
+                toggled => { App.set-setting("show_ids_preview", !App.setting-show-ids-preview); }
+            }
+        }
+
+        SectionLabel { text: "STORAGE"; }
+
+        Card {
+            gap: 12px;
+            HorizontalLayout {
+                spacing: 10px;
+                Icon {
+                    icon-size: 20px;
+                    name: "shield";
+                    tint: Theme.success;
+                }
+                Text {
+                    text: App.settings-storage-summary;
+                    font-family: "Inter";
+                    font-size: 13.5px;
+                    color: Theme.text;
+                    wrap: word-wrap;
+                    line-height-factor: 1.35;
+                    horizontal-stretch: 1;
+                    max-width: 10000px;
+                }
+            }
+            AppButton {
+                label: "Clear temporary & cache files";
+                icon: "trash";
+                kind: "secondary";
+                compact: true;
+                clicked => { App.settings-clear-cache(); }
+            }
+        }
+
+        SectionLabel { text: "ABOUT & PRIVACY"; }
+
+        Card {
+            pad: 12px;
+            gap: 0px;
+            NavRow {
+                icon: "shield";
+                title: "Privacy & Security";
+                subtitle: "Permissions, secure storage, and data controls";
+                clicked => { App.navigate(Screen.PrivacySecurity); }
+            }
+            Rectangle { height: 1px; background: Theme.separator; }
+            NavRow {
+                icon: "info";
+                title: "About FriendScope";
+                subtitle: "Version, engine, and open-source notices";
+                value: "v" + App.app-version;
+                clicked => { App.navigate(Screen.About); }
+            }
+            Rectangle { height: 1px; background: Theme.separator; }
+            NavRow {
+                icon: "warning";
+                title: "Reset application data";
+                subtitle: "Delete datasets, profile cache, settings, and history";
+                destructive: true;
+                clicked => { App.settings-reset-data(); }
+            }
+        }
+
+        HintText {
+            text: "FriendScope is local-first. No analytics, advertising, or cloud database are included.";
+        }
+    }
+}
+
+export component PrivacyScreen inherits Rectangle {
+    background: Theme.bg;
+
+    TopBar {
+        title: "Privacy & Security";
+        show-back: true;
+        back => { App.go-back(); }
+    }
+
+    ScrollPage {
+        y: 52px;
+        height: parent.height - 52px;
+        bottom-pad: 32px;
+
+        ScreenHeading {
+            title: "Privacy & Security";
+            subtitle: "How FriendScope protects your data and the controls you have over it.";
+        }
+
+        Card {
+            gap: 8px;
+            HorizontalLayout {
+                spacing: 10px;
+                Rectangle {
+                    width: 36px;
+                    height: 36px;
+                    border-radius: 11px;
+                    background: Theme.success-soft;
+                    Icon {
+                        x: 8px;
+                        y: 8px;
+                        icon-size: 20px;
+                        name: "shield";
+                        tint: Theme.success;
+                    }
+                }
+                Text {
+                    text: "Local-first by design";
+                    font-family: "Inter";
+                    font-size: 15px;
+                    font-weight: 600;
+                    color: Theme.text;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                    max-width: 10000px;
+                }
+            }
+            HintText {
+                text: "Datasets, task history, settings, and cached profile details are stored in private application storage. FriendScope never uploads your files or synchronizes datasets automatically.";
+            }
+        }
+
+        Card {
+            gap: 10px;
+            HorizontalLayout {
+                spacing: 10px;
+                Rectangle {
+                    width: 36px;
+                    height: 36px;
+                    border-radius: 11px;
+                    background: Theme.accent-soft;
+                    Icon {
+                        x: 8px;
+                        y: 8px;
+                        icon-size: 20px;
+                        name: "lock";
+                        tint: Theme.accent;
+                    }
+                }
+                Text {
+                    text: "Authentication storage";
+                    font-family: "Inter";
+                    font-size: 15px;
+                    font-weight: 600;
+                    color: Theme.text;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                    max-width: 10000px;
+                }
+            }
+            InfoRow { label: "Access token"; value: App.privacy-token-state; value-color: App.profile-connected ? Theme.success : Theme.text2; }
+            HintText {
+                text: "When connected, the Facebook access token is encrypted with a key generated in Android Keystore and stored only as ciphertext. Tokens, credentials, and authorization headers are never written to logs or error messages.";
+            }
+        }
+
+        Card {
+            gap: 8px;
+            Text {
+                text: "Network access";
+                font-family: "Inter";
+                font-size: 15px;
+                font-weight: 600;
+                color: Theme.text;
+            }
+            HintText {
+                text: "Network requests are limited to official Meta Graph API endpoints for the profile you connect. Cleartext HTTP traffic is disabled. Email permission is never requested.";
+            }
+        }
+
+        SectionLabel { text: "LOCAL DATA"; }
+
+        Card {
+            pad: 16px;
+            gap: 0px;
+            InfoRow { label: "Datasets"; value: App.privacy-dataset-summary; }
+            Rectangle { height: 1px; background: Theme.separator; }
+            InfoRow { label: "Cached files"; value: App.privacy-cache-summary; }
+            Rectangle { height: 1px; background: Theme.separator; }
+            InfoRow { label: "Sync history"; value: App.privacy-sync-summary; }
+            Rectangle { height: 1px; background: Theme.separator; }
+            InfoRow { label: "Storage used"; value: App.privacy-storage-summary; }
+        }
+
+        SectionLabel { text: "DATA CONTROLS"; }
+
+        Card {
+            pad: 12px;
+            gap: 0px;
+            NavRow {
+                icon: "trash";
+                title: "Clear cache & temporary files";
+                subtitle: "Safe to remove; tasks and datasets stay";
+                clicked => { App.privacy-clear-cache(); }
+            }
+            Rectangle { height: 1px; background: Theme.separator; }
+            NavRow {
+                icon: "logout";
+                title: "Disconnect Facebook";
+                subtitle: "Remove the stored access token";
+                enabled: App.profile-connected;
+                clicked => { App.privacy-disconnect(); }
+            }
+            Rectangle { height: 1px; background: Theme.separator; }
+            NavRow {
+                icon: "user";
+                title: "Delete local profile cache";
+                subtitle: "Remove cached name, ID, picture, and sync history";
+                clicked => { App.privacy-delete-profile(); }
+            }
+            Rectangle { height: 1px; background: Theme.separator; }
+            NavRow {
+                icon: "folder";
+                title: "Remove all datasets";
+                subtitle: "Permanently delete imported and created datasets";
+                destructive: true;
+                clicked => { App.privacy-remove-datasets(); }
+            }
+            Rectangle { height: 1px; background: Theme.separator; }
+            NavRow {
+                icon: "warning";
+                title: "Reset application data";
+                subtitle: "Erase everything and return to onboarding";
+                destructive: true;
+                clicked => { App.privacy-reset-app(); }
+            }
+        }
+
+        HintText {
+            text: "Actions with permanent effects ask for confirmation before running. Resetting application data also removes the Keystore-protected access token and cached profile picture.";
+        }
+    }
+}
+
+export component AboutScreen inherits Rectangle {
+    background: Theme.bg;
+
+    TopBar {
+        title: "About FriendScope";
+        show-back: true;
+        back => { App.go-back(); }
+    }
+
+    ScrollPage {
+        y: 52px;
+        height: parent.height - 52px;
+        bottom-pad: 32px;
+
+        VerticalLayout {
+            spacing: 8px;
+            alignment: center;
+            Rectangle {
+                width: 76px;
+                height: 76px;
+                border-radius: 22px;
+                background: Theme.accent;
+                drop-shadow-blur: 20px;
+                drop-shadow-color: Theme.accent.with-alpha(0.28);
+                drop-shadow-offset-y: 6px;
+                Icon {
+                    x: 19px;
+                    y: 19px;
+                    icon-size: 38px;
+                    name: "sparkle";
+                    filled: true;
+                    tint: #FFFFFF;
+                }
+            }
+            Text {
+                text: "FriendScope";
+                font-family: "Inter";
+                font-size: 26px;
+                font-weight: 700;
+                color: Theme.text;
+                horizontal-alignment: center;
+            }
+            Text {
+                text: "Version " + App.about-version;
+                font-family: "Inter";
+                font-size: 13px;
+                color: Theme.text2;
+                horizontal-alignment: center;
+            }
+            Text {
+                text: "A local-first profile and file utility, built with Rust.";
+                font-family: "Inter";
+                font-size: 13.5px;
+                color: Theme.text2;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+                line-height-factor: 1.35;
+            }
+        }
+
+        SectionLabel { text: "BUILD INFORMATION"; }
+
+        Card {
+            pad: 16px;
+            gap: 0px;
+            InfoRow { label: "Application"; value: "FriendScope for Android"; }
+            Rectangle { height: 1px; background: Theme.separator; }
+            InfoRow { label: "Version"; value: App.about-version; }
+            Rectangle { height: 1px; background: Theme.separator; }
+            InfoRow { label: "UI engine"; value: App.about-engine; }
+            Rectangle { height: 1px; background: Theme.separator; }
+            InfoRow { label: "Local database"; value: App.about-storage; }
+            Rectangle { height: 1px; background: Theme.separator; }
+            InfoRow { label: "Facebook Login"; value: App.about-facebook-state; }
+        }
+
+        Card {
+            gap: 8px;
+            Text {
+                text: "What FriendScope does";
+                font-family: "Inter";
+                font-size: 15px;
+                font-weight: 600;
+                color: Theme.text;
+            }
+            HintText {
+                text: "FriendScope synchronizes your own Facebook profile through official Meta APIs and provides local tools for creating, cleaning, filtering, separating, and dividing datasets. All file processing runs in Rust on your device.";
+            }
+        }
+
+        Card {
+            gap: 10px;
+            Text {
+                text: "Open-source software";
+                font-family: "Inter";
+                font-size: 15px;
+                font-weight: 600;
+                color: Theme.text;
+            }
+            HintText {
+                text: "Built with Rust, Slint, SQLite, reqwest, rustls, and the Facebook Android SDK. The Inter typeface is used under the SIL Open Font License 1.1.";
+            }
+            AppButton {
+                label: "View open-source notices";
+                kind: "secondary";
+                compact: true;
+                clicked => { App.about-licenses(); }
+            }
+        }
+
+        Card {
+            gap: 8px;
+            Text {
+                text: "Privacy";
+                font-family: "Inter";
+                font-size: 15px;
+                font-weight: 600;
+                color: Theme.text;
+            }
+            HintText {
+                text: "FriendScope contains no analytics, advertising, or remote database. Your datasets and cached profile data remain on this device unless you choose to export them.";
+            }
+        }
+
+        Text {
+            text: "Made for focused, private work.";
+            font-family: "Inter";
+            font-size: 12px;
+            color: Theme.text2;
+            horizontal-alignment: center;
+        }
+    }
+}

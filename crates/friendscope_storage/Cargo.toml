@@ -1,0 +1,12 @@
+[package]
+name = "friendscope_storage"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+friendscope_core = { workspace = true }
+friendscope_tasks = { workspace = true }
+rusqlite = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }
